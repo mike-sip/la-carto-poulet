@@ -33,6 +33,8 @@ jobs:
         with:
           # OAuth token only: with an empty anthropic_api_key next to it, every run failed at the first API call.
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Temporary: the action hides why each run fails at the first API call. Remove once diagnosed.
+          show_full_output: true
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
