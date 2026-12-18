@@ -16,9 +16,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # Pinned: `latest` asks the GitHub API to resolve it and fails when that is rate-limited.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0
       - run: make test-py
       # Postgres alone is enough for `supabase test db`; no need for the full stack.
       - run: supabase db start
