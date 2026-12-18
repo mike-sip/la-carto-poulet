@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  db:
+    name: Import + database (pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: make test-py
+      # Postgres alone is enough for `supabase test db`; no need for the full stack.
+      - run: supabase db start
+      - run: make test-db lint-db
+
+  ios:
+    name: iOS unit tests
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData/**/SourcePackages
+          key: spm-${{ hashFiles('project.yml') }}
+      # Runner images ship different simulators than a dev Mac: take the first available iPhone.
+      - name: Pick a simulator
+        run: |
+          name=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].name')
+          echo "Using $name"
+          echo "SIMULATOR=$name" >> "$GITHUB_ENV"
+      - run: make test-ios
