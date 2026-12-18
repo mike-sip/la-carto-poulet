@@ -19,11 +19,11 @@ jobs:
       pull-requests: write
       id-token: write
     env:
-      HAS_KEY: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+      HAS_KEY: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
       # Without a secret the job passes with a notice instead of turning every PR red.
       - if: env.HAS_KEY != 'true'
-        run: echo "::notice::No CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret, review skipped."
+        run: echo "::notice::No CLAUDE_CODE_OAUTH_TOKEN secret, review skipped."
       - if: env.HAS_KEY == 'true'
         uses: actions/checkout@v4
         with:
@@ -31,8 +31,8 @@ jobs:
       - if: env.HAS_KEY == 'true'
         uses: anthropics/claude-code-action@v1
         with:
+          # OAuth token only: with an empty anthropic_api_key next to it, every run failed at the first API call.
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
