@@ -54,10 +54,12 @@ SUPABASE_URL=https://tnkkgcyeokiuxjtrnyfr.supabase.co SUPABASE_SERVICE_KEY=... p
 ## Tests
 
 ```sh
-xcodebuild -scheme LaCartoPoulet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test   # app
-supabase test db                                                                              # base (pgTAP)
-python3 scripts/import_osm.py --self-test                                                     # règle « poulet » de l'import
+make check-fast   # règle « poulet » de l'import + tests de l'app (simulateur iPhone 18 Pro)
+make check        # pareil, plus les tests pgTAP et le lint de la base : lance `supabase start` avant
 ```
+
+Autre simulateur : `make test-ios SIMULATOR='iPhone Air'`. Le détail de chaque cible est dans le `Makefile`.
+La CI (`.github/workflows/`) lance les mêmes cibles à chaque PR, plus une review par Claude.
 
 ## Licence
 
