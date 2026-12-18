@@ -22,7 +22,7 @@ jobs:
       - run: make test-py
       # Postgres alone is enough for `supabase test db`; no need for the full stack.
       - run: supabase db start
-      - run: make test-db
+      - run: make test-db lint-db
 
   ios:
     name: iOS unit tests

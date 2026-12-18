@@ -1,9 +1,9 @@
 # One entry point for humans, agents and CI. See CLAUDE.md.
 SIMULATOR ?= iPhone 18 Pro
 
-.PHONY: check check-fast generate test-ios test-py test-db
+.PHONY: check check-fast generate test-ios test-py test-db lint-db
 
-check: check-fast test-db   ## everything (test-db needs `supabase start`)
+check: check-fast test-db lint-db   ## everything (DB targets need `supabase start`)
 
 check-fast: test-py test-ios   ## what the agent's Stop hook runs
 
@@ -22,3 +22,7 @@ test-py:
 
 test-db:
 	supabase test db
+
+# plpgsql_check on our functions; `extensions` (PostGIS) is noisy and not ours.
+lint-db:
+	supabase db lint --schema public --level warning --fail-on warning
