@@ -1,3 +1,5 @@
+import AuthenticationServices
+import CryptoKit
 import Foundation
 import Testing
 @testable import LaCartoPoulet
@@ -15,6 +17,12 @@ final class FakeAuthService: AuthService, @unchecked Sendable {
     func verify(email: String, code: String) async throws {
         if let failure { throw failure }
         signedInEmail = email
+    }
+    var appleSignIns: [(idToken: String, nonce: String, authorizationCode: String?)] = []
+    func signInWithApple(idToken: String, nonce: String, authorizationCode: String?) async throws {
+        if let failure { throw failure }
+        appleSignIns.append((idToken, nonce, authorizationCode))
+        signedInEmail = "abc@privaterelay.appleid.com"
     }
     func nickname() async throws -> String? { savedNickname }
     func setNickname(_ nickname: String) async throws {
@@ -144,5 +152,56 @@ final class FakeAuthService: AuthService, @unchecked Sendable {
         auth.failure = nil
         await model.deleteAccount()
         #expect(!model.isSignedIn && model.email.isEmpty && auth.deleted)
+    }
+
+    @Test func firstAppleSignInAsksForANicknameWithTheHashedNonce() async throws {
+        let auth = FakeAuthService()
+        let model = AccountViewModel(auth: auth)
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        model.prepareApple(request)
+        #expect(request.requestedScopes == [.email])
+        await model.signInWithApple(idToken: Data("jwt".utf8), authorizationCode: Data("code".utf8))
+        let signIn = try #require(auth.appleSignIns.first)
+        #expect(signIn.idToken == "jwt" && signIn.authorizationCode == "code")
+        let hashed = SHA256.hash(data: Data(signIn.nonce.utf8)).map { String(format: "%02x", $0) }.joined()
+        #expect(request.nonce == hashed && signIn.nonce != hashed)
+        #expect(model.step == .nickname && model.email == "abc@privaterelay.appleid.com")
+        model.nickname = "Poulette"
+        await model.saveNickname()
+        #expect(model.step == .signedIn && auth.savedNickname == "Poulette")
+    }
+
+    @Test func returningAppleUserSkipsTheNickname() async {
+        let auth = FakeAuthService()
+        auth.savedNickname = "Crête-de-Feu"
+        let model = AccountViewModel(auth: auth)
+        model.prepareApple(ASAuthorizationAppleIDProvider().createRequest())
+        await model.signInWithApple(idToken: Data("jwt".utf8))
+        #expect(model.step == .signedIn && model.nickname == "Crête-de-Feu")
+    }
+
+    @Test func eachAppleRequestGetsAFreshNonce() {
+        let model = AccountViewModel(auth: FakeAuthService())
+        let first = ASAuthorizationAppleIDProvider().createRequest()
+        let second = ASAuthorizationAppleIDProvider().createRequest()
+        model.prepareApple(first)
+        model.prepareApple(second)
+        #expect(first.nonce != nil && first.nonce != second.nonce)
+    }
+
+    @Test func appleFailures() async {
+        let auth = FakeAuthService()
+        let model = AccountViewModel(auth: auth)
+        await model.finishApple(.failure(ASAuthorizationError(.canceled)))
+        #expect(model.error == nil && model.step == .email)
+        await model.finishApple(.failure(ASAuthorizationError(.failed)))
+        #expect(model.error == "La connexion avec Apple n'a pas marché. Réessaie.")
+        // A token without a prepared request (no nonce) is refused before reaching the server.
+        await model.signInWithApple(idToken: Data("jwt".utf8))
+        #expect(auth.appleSignIns.isEmpty && model.step == .email)
+        model.prepareApple(ASAuthorizationAppleIDProvider().createRequest())
+        auth.failure = .offline
+        await model.signInWithApple(idToken: Data("jwt".utf8))
+        #expect(model.step == .email && model.error?.hasPrefix("Pas de connexion") == true)
     }
 }

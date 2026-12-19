@@ -4,7 +4,7 @@ App iPhone qui recense les restos spécialisés dans le poulet en France, métro
 
 - Carte des restos autour de soi, consultable sans compte
 - Fiche resto : adresse, type, moyenne, nombre d'avis, commentaires, itinéraire dans Plans
-- Connexion par code reçu par email, sans mot de passe
+- Connexion avec Apple ou par code reçu par email, sans mot de passe
 - Une note par resto, modifiable et supprimable
 - Signaler un commentaire (masqué automatiquement à 3 signalements), bloquer un utilisateur
 - Suppression du compte et de toutes ses données depuis l'app
@@ -37,6 +37,22 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_KEY=... python3 scripts/imp
 Les réponses Overpass sont gardées en cache dans `data/osm/`, un fichier par région de métropole et par territoire d'outre-mer. `--refresh` les retélécharge. `--dry-run` télécharge et affiche les nombres par zone sans rien écrire (pas besoin de clé). Relancer le script ne crée pas de doublons.
 
 Les codes de connexion envoyés en local s'affichent dans Mailpit : http://127.0.0.1:54324.
+
+## Sign in with Apple (réglages à faire une fois)
+
+L'app envoie à Supabase le jeton d'identité d'Apple (connexion native iOS). Apple exige aussi qu'une suppression de compte révoque ses jetons : la fonction `supabase/functions/apple-token` garde le jeton à la connexion et le révoque juste avant la suppression. Réglages manuels, dans cet ordre :
+
+1. **App ID** — [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list) → Certificates, Identifiers & Profiles → Identifiers → `fr.lacartopoulet.app` : coche **Sign in with Apple** (Enable as a primary App ID), puis Save. Régénère le profil de provisionnement si Xcode ne le fait pas tout seul. L'entitlement est déjà déclaré dans `project.yml`.
+2. **Clé** — Keys → + → coche **Sign in with Apple**, Configure → App ID principal `fr.lacartopoulet.app`, Continue, Register. Télécharge le fichier `AuthKey_XXXXXXXXXX.p8` (une seule fois possible) et note le *Key ID*, ainsi que ton *Team ID* (en haut à droite du portail). Ne mets jamais ce fichier dans le dépôt.
+3. **Fonction Supabase** — dans un terminal, à la racine du projet (la clé ne passe que par la ligne de commande) :
+   ```sh
+   supabase secrets set --project-ref tnkkgcyeokiuxjtrnyfr APPLE_TEAM_ID=... APPLE_KEY_ID=... APPLE_PRIVATE_KEY="$(cat ~/Downloads/AuthKey_XXXXXXXXXX.p8)"
+   supabase functions deploy apple-token --project-ref tnkkgcyeokiuxjtrnyfr
+   ```
+   Tant que la fonction n'est pas déployée, la suppression de compte échoue pour les utilisateurs Apple : fais cette étape avant la 4.
+4. **Supabase** — tableau de bord → Authentication → Sign In / Providers → **Apple** : active-le et mets `fr.lacartopoulet.app` dans *Client IDs*. Le *Secret Key* et le *Services ID* ne servent qu'à une connexion Apple sur le web : laisse-les vides. Save.
+
+En local, `supabase/config.toml` active déjà Apple avec ce bundle ID. Pour tester la fonction en local, mets les trois variables dans `supabase/functions/.env` (ignoré par git) et lance `supabase functions serve --env-file supabase/functions/.env`. La connexion Apple ne marche que sur un appareil ou un simulateur connecté à un identifiant Apple.
 
 ## Mettre à jour les restos (chaque mois)
 

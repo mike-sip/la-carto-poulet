@@ -14,4 +14,5 @@ xcuserdata/
 .DS_Store
 __pycache__/
 LaCartoPoulet/Info.plist
+LaCartoPoulet/LaCartoPoulet.entitlements
 build/
