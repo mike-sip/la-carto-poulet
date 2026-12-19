@@ -32,7 +32,7 @@ Source: OpenStreetMap, imported by a script. Free, and the data can be stored un
 
 Chicken words (case- and accent-insensitive): `poulet`, `chicken`, `frango`, `pollo`, `brasa`, `churrasc`, `rôtisserie`, `wings`, `tenders`. Each word must start a word in the name ("Apollo Pizza" doesn't match `pollo`; `churrasc` matches churrasco and churrascaria).
 
-Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints the real count per rule. Places missing from OpenStreetMap won't appear until someone suggests them in the app (v1.1) and the admin adds them to OpenStreetMap.
+Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints the real count per rule and per area. Overseas France adds about 50 (dry run, Dec 2026: La Réunion 13, Guadeloupe 11, Guyane 6, Nouvelle-Calédonie 6, Martinique 5, Mayotte 5, Polynésie 2, Saint-Martin 1, Saint-Pierre-et-Miquelon 1, Saint-Barthélemy and Wallis-et-Futuna 0), for about 1,800 in all. Places missing from OpenStreetMap won't appear until someone suggests them in the app (v1.1) and the admin adds them to OpenStreetMap.
 
 ## Key decisions
 
