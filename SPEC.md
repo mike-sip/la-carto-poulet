@@ -42,7 +42,7 @@ Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints th
 | UI | SwiftUI + MapKit (Apple Maps) | Free, no map SDK or API key |
 | Language | French UI only | The app only covers France |
 | Backend | **Supabase** (Postgres + PostGIS, Auth, row-level security) | See below |
-| Auth | Email + 6-digit code (Supabase OTP) in v1. Sign in with Apple can be added later; the Apple Developer account is now paid | Works with a free Apple account. Email isn't a "social login", so Apple doesn't require Sign in with Apple alongside it |
+| Auth | Email + 6-digit code (Supabase OTP), and Sign in with Apple (native `SignInWithAppleButton` → `signInWithIdToken`, SHA-256 hashed nonce). Both lead to the same nickname step, which creates the profile | No password to keep. Apple sign-in is one tap and can hide the email; email stays for people without an Apple ID on hand |
 | Data refresh | Re-run the import script by hand (monthly) | No infrastructure in v1 |
 
 **Why Supabase rather than CloudKit:** CloudKit needs the paid Apple Developer account even during development, and it can't run server-side logic like computing average ratings or auto-hiding a comment after 3 reports. It also locks the data to Apple, which blocks a later Android or web version. Supabase works today for free, all of that is plain SQL, and reports can be moderated from its dashboard. Cost: one free-tier Supabase project (it pauses after 7 days without activity until the app is live).
@@ -106,7 +106,7 @@ Every screen handles each state that applies; no blank screens.
 | Map | find a chicken place nearby / tap a marker | old markers stay, small spinner in the "Ma position" button | "Aucun resto poulet ici. Déplace la carte !" pill | banner "Pas de connexion, réessaie" + old markers kept | location refused → Paris + "Activer la localisation" link to Settings |
 | Restaurant sheet | judge the place / "Donner mon avis" | header shows at once (data from the map); comments use `.redacted(reason: .placeholder)` rows | "Pas encore d'avis. Sois le premier !" | inline "Impossible de charger les avis" + "Réessayer" | signed out → "Donner mon avis" opens sign-in first |
 | Rating form | post a rating / "Publier" | "Publier" shows a spinner and is disabled | — (prefilled if editing) | the form stays filled, error under the button | requires sign-in |
-| Sign-in | get signed in / "Recevoir le code" | button spinner | — | under the field: invalid email, wrong or expired code, nickname taken | — |
+| Sign-in | get signed in / "Se connecter avec Apple" or "Recevoir le code" | button spinner | — | under the field: invalid email, wrong or expired code, Apple sign-in failed, nickname taken | — |
 | Account | manage account / none | — | "Aucun utilisateur bloqué" | inline under the action | signed out → shows only the sign-in button + OSM credit |
 
 Saving a rating updates the sheet right away (optimistic) and rolls back with the error banner if the server refuses.
@@ -227,6 +227,7 @@ All criteria are met, and the app is approved by Apple on the App Store.
 - v1.1 filters (2026-10-25): chips under the search bar — Tous, Fast food, Restaurant, 4+ pilons. They filter the restaurants already loaded on the map, client-side; `restaurants_in_bbox` now also returns `avg_stars` (migration 0010).
 - v1.1 suggest a restaurant (2026-10-25): signed-in users send a name, an address and an optional note (`suggestions`, write-only, migration 0011). The admin adds good ones to OpenStreetMap, so OSM stays the only source and the monthly import picks them up if their name passes the chicken rule. Entry points: an empty search result and Mon compte.
 - Release (2026-12-19): v1 and v1.1 done, all success criteria met; the app is approved by Apple on the App Store.
+- Sign in with Apple (2026-12-19): added next to the email code, on the paid Apple Developer account. Native flow only: the app sends Apple's ID token and the raw nonce to Supabase (`signInWithIdToken`), so no Services ID secret is needed for iOS. Only the email scope is asked; the nickname is still picked in the app, which creates the profile as for email users, so no migration and no RLS change. App Review 5.1.1(v) also asks that deleting an account revokes the Apple tokens: at sign-in the app sends Apple's authorization code to the `apple-token` edge function, which swaps it for a refresh token kept in `apple_tokens` (service role only, migration 0016); before `delete_my_account` the app calls it again to revoke and forget the token. Setup steps for the portal, the key and the dashboard are in README.
 - UI: native iOS + brand touch; ratings shown as drumsticks 🍗 1–5 (custom icon, accessible); no brand assets exist, so the spec defines palette, icon direction and tone.
 
 ## Open Questions

@@ -26,7 +26,8 @@ Pour noter un resto, tu crées un compte. On enregistre alors :
 
 | Donnée | Pourquoi | Qui la voit |
 |---|---|---|
-| Ton adresse email | T'envoyer le code de connexion | Personne d'autre que toi |
+| Ton adresse email (si tu te connectes avec Apple : celle qu'Apple nous transmet, éventuellement une adresse relais qui masque la vraie) | T'envoyer le code de connexion, ou te reconnaître quand tu te connectes avec Apple | Personne d'autre que toi |
+| Un jeton Apple (si tu te connectes avec Apple) | Révoquer l'accès de l'app à ton identifiant Apple quand tu supprimes ton compte | Personne |
 | Ton pseudo | L'afficher à côté de tes avis | Tous les utilisateurs |
 | Tes avis (note et commentaire) | Les afficher sur la fiche du resto | Tous les utilisateurs |
 | Tes signalements | Masquer les commentaires signalés 3 fois et les faire vérifier | L'administrateur |
@@ -39,12 +40,13 @@ Il n'y a ni publicité, ni pistage, ni revente de données, ni outil de mesure d
 
 - **Supabase** héberge la base de données et les comptes, en Irlande (Union européenne).
 - **Resend** envoie les emails contenant ton code de connexion.
+- **Apple** vérifie ton identité si tu choisis « Se connecter avec Apple ». Apple traite ces données selon sa propre politique de confidentialité.
 
 Les échanges entre l'app et ces services sont chiffrés (HTTPS).
 
 ## Combien de temps
 
-Tes données sont gardées tant que ton compte existe. Tu peux supprimer ton compte depuis l'app, dans **Mon compte → Supprimer mon compte**. Ton email, ton pseudo, tes avis, tes signalements, tes blocages et tes suggestions sont alors effacés tout de suite et définitivement.
+Tes données sont gardées tant que ton compte existe. Tu peux supprimer ton compte depuis l'app, dans **Mon compte → Supprimer mon compte**. Ton email, ton pseudo, ton jeton Apple (révoqué auprès d'Apple), tes avis, tes signalements, tes blocages et tes suggestions sont alors effacés tout de suite et définitivement.
 
 ## Tes droits
 

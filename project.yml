@@ -21,6 +21,10 @@ targets:
         buildPhase: resources
     dependencies:
       - package: Supabase
+    entitlements:
+      path: LaCartoPoulet/LaCartoPoulet.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
     info:
       path: LaCartoPoulet/Info.plist
       properties:

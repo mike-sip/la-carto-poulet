@@ -19,11 +19,14 @@ protocol AuthService: Sendable {
     var signedInEmail: String? { get }
     func sendCode(to email: String) async throws
     func verify(email: String, code: String) async throws
+    /// Sign in with Apple: `nonce` is the raw nonce whose SHA-256 went into the Apple request;
+    /// `authorizationCode` lets the server keep a token that account deletion revokes.
+    func signInWithApple(idToken: String, nonce: String, authorizationCode: String?) async throws
     /// My nickname, nil until I pick one.
     func nickname() async throws -> String?
     func setNickname(_ nickname: String) async throws
     func signOut() async throws
-    /// Deletes me, my ratings, reports and blocks, then signs out.
+    /// Revokes my Sign in with Apple tokens if any, deletes me, my ratings, reports and blocks, then signs out.
     func deleteAccount() async throws
     func blockedUsers() async throws -> [BlockedUser]
     func block(_ userID: UUID) async throws
@@ -39,6 +42,21 @@ struct SupabaseAuthService: AuthService {
 
     func verify(email: String, code: String) async throws {
         try await mapped { try await supabase.auth.verifyOTP(email: email, token: code, type: .email) }
+    }
+
+    func signInWithApple(idToken: String, nonce: String, authorizationCode: String?) async throws {
+        // Not `mapped`: its OTP cases ("wrong code") would mislead here; any other failure reads as a generic error.
+        do {
+            try await supabase.auth.signInWithIdToken(
+                credentials: OpenIDConnectCredentials(provider: .apple, idToken: idToken, nonce: nonce))
+        } catch is URLError {
+            throw AuthFailure.offline
+        }
+        // Best effort: signed in either way. Without a kept token, deletion has nothing to revoke;
+        // Apple sends a new code on the next sign-in, which retries this.
+        if let authorizationCode {
+            try? await supabase.functions.invoke("apple-token", options: .init(body: ["code": authorizationCode]))
+        }
     }
 
     func nickname() async throws -> String? {
@@ -66,6 +84,10 @@ struct SupabaseAuthService: AuthService {
 
     func deleteAccount() async throws {
         try await mapped {
+            // Before the account goes: the token row is deleted with it. A failure stops the deletion, to retry.
+            if supabase.auth.currentUser?.identities?.contains(where: { $0.provider == "apple" }) == true {
+                try await supabase.functions.invoke("apple-token", options: .init(method: .delete))
+            }
             try await supabase.rpc("delete_my_account").execute()
             // The account is gone either way; this clears the Keychain session before its server call can fail.
             try? await supabase.auth.signOut(scope: .local)

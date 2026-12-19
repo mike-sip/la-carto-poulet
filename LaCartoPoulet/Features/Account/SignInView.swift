@@ -1,15 +1,29 @@
+import AuthenticationServices
 import SwiftUI
 
-/// Email → "Recevoir le code" → 6-digit code → nickname the first time.
+/// Sign in with Apple, or email → "Recevoir le code" → 6-digit code; then nickname the first time.
 struct SignInView: View {
     @Bindable var model: AccountViewModel
     @FocusState private var focused: Bool
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             switch model.step {
             case .email:
-                Text("Connecte-toi pour donner ton avis. On t'envoie un code par email, pas besoin de mot de passe.")
+                Text("Connecte-toi pour donner ton avis, avec Apple ou avec un code reçu par email. Pas besoin de mot de passe.")
+                // Apple's own button: its text, VoiceOver label and look come from the system (HIG).
+                SignInWithAppleButton(.signIn, onRequest: model.prepareApple) { result in
+                    Task { await model.finishApple(result) }
+                }
+                .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                .id(colorScheme)  // the button keeps its first style otherwise
+                .frame(height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                Text("ou par email")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
                 TextField("Adresse email", text: $model.email)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
