@@ -38,6 +38,8 @@ import Observation
         let generation = loadGeneration
         guard signedIn else {
             favorites = []
+            isLoading = false
+            touchedDuringLoad = nil
             return
         }
         isLoading = true
