@@ -140,7 +140,7 @@ struct RestaurantSheet: View {
             let placeholders = (1...3).map { Rating(id: -$0, stars: 4, comment: "Les tenders sont croustillants, la sauce vaut le détour.", createdAt: .now, nickname: "Poulette", userID: UUID(), isMine: true) }
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(ratings ?? placeholders) { rating in
-                    RatingRow(rating: rating, onReport: rating.isMine ? nil : { reporting = rating },
+                    RatingRow(rating: rating, photoURL: rating.photoPath.flatMap(repository.photoURL), onReport: rating.isMine ? nil : { reporting = rating },
                               onBlock: rating.isMine || !account.isSignedIn ? nil : { blocking = rating })
                 }
             }
@@ -170,6 +170,7 @@ struct RestaurantSheet: View {
 /// One comment: nickname, drumsticks, "il y a 2 jours", text.
 struct RatingRow: View {
     let rating: Rating
+    var photoURL: URL?
     /// Nil on my own rating.
     var onReport: (() -> Void)?
     /// Nil on my own rating and when signed out.
@@ -202,6 +203,9 @@ struct RatingRow: View {
                 .foregroundStyle(.secondary)
             if let comment = rating.comment {
                 Text(comment).font(.subheadline)
+            }
+            if let photoURL {
+                RatingPhotoView(url: photoURL, label: "Photo de \(rating.nickname)").padding(.top, 4)
             }
         }
         .foregroundStyle(Color("Ink"))

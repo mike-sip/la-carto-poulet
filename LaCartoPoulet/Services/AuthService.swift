@@ -66,6 +66,7 @@ struct SupabaseAuthService: AuthService {
 
     func deleteAccount() async throws {
         try await mapped {
+            await SupabaseRatingRepository.deleteAllMyPhotos()
             try await supabase.rpc("delete_my_account").execute()
             // The account is gone either way; this clears the Keychain session before its server call can fail.
             try? await supabase.auth.signOut(scope: .local)
