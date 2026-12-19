@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Import chicken restaurants of mainland France from OpenStreetMap into Supabase.
+"""Import chicken restaurants of France (mainland and overseas) from OpenStreetMap into Supabase.
 
 Usage:
   SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_KEY=... python3 scripts/import_osm.py [--refresh]
+  python3 scripts/import_osm.py --dry-run [--refresh]   # fetch and print counts, write nothing
   python3 scripts/import_osm.py --self-test
 
-Raw Overpass responses are cached in data/osm/<region>.json; --refresh downloads them again.
+Raw Overpass responses are cached in data/osm/<area>.json; --refresh downloads them again.
 Data © OpenStreetMap contributors, ODbL.
 """
 from __future__ import annotations
@@ -28,9 +29,15 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "osm"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "overpass_sample.json"
 
-# The 13 regions of mainland France (ISO 3166-2), one Overpass query each to stay under server limits.
+# One Overpass query per area to stay under server limits.
+# The 13 regions of mainland France (ISO 3166-2, admin_level 4 in OSM).
 REGIONS = ["FR-ARA", "FR-BFC", "FR-BRE", "FR-CVL", "FR-20R", "FR-GES", "FR-HDF",
            "FR-IDF", "FR-NOR", "FR-NAQ", "FR-OCC", "FR-PDL", "FR-PAC"]
+# Overseas France by ISO 3166-1 code: OSM tags each one admin_level 3 with it, while its ISO3166-2 tags are mixed.
+# Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Martin, Saint-Barthélemy, Saint-Pierre-et-Miquelon,
+# Polynésie française, Nouvelle-Calédonie, Wallis-et-Futuna.
+OVERSEAS = ["GP", "MQ", "GF", "RE", "YT", "MF", "BL", "PM", "PF", "NC", "WF"]
+AREAS = REGIONS + OVERSEAS
 ENDPOINTS = ["https://overpass-api.de/api/interpreter",
              "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 
@@ -88,11 +95,18 @@ def to_row(element: dict) -> dict | None:
     }
 
 
-def overpass_query(region: str) -> str:
+def area_filter(area: str) -> str:
+    """Overpass tags selecting the boundary of one entry of AREAS."""
+    if area in OVERSEAS:
+        return f'["ISO3166-1"="{area}"]["admin_level"="3"]'
+    return f'["ISO3166-2"="{area}"]["admin_level"="4"]'
+
+
+def overpass_query(area: str) -> str:
     place = '["amenity"~"^(restaurant|fast_food)$"]'
     # Broad server-side prefilter; chicken_rule() decides.
     return f"""[out:json][timeout:300];
-area["ISO3166-2"="{region}"]["admin_level"="4"]->.a;
+area{area_filter(area)}->.a;
 (
   nwr(area.a){place}["cuisine"~"chicken|rotisserie|portuguese|peruvian",i];
   nwr(area.a){place}["brand"~"^(kfc|popeyes|chicken street|hungry chicken)$",i];
@@ -181,6 +195,13 @@ def self_test() -> None:
     assert len(rows) == sum(1 for v in expected.values() if v), rows.keys()
     way = rows["way/7"]
     assert way["location"] == "SRID=4326;POINT(2.35 48.86)" and way["address"] == "12 Rue de Lappe", way
+    # Overseas: southern hemisphere and far west keep their signs (La Réunion, Polynésie).
+    assert rows["node/21"]["location"] == "SRID=4326;POINT(55.45 -20.88)", rows["node/21"]
+    assert rows["node/23"]["location"] == "SRID=4326;POINT(-149.57 -17.54)", rows["node/23"]
+    assert len(AREAS) == len(set(AREAS)) == 24, AREAS
+    assert 'area["ISO3166-2"="FR-IDF"]["admin_level"="4"]' in overpass_query("FR-IDF")
+    assert 'area["ISO3166-1"="RE"]["admin_level"="3"]' in overpass_query("RE")
+    assert all('["ISO3166-1"=' in overpass_query(a) for a in OVERSEAS)
     print(f"self-test ok ({len(elements)} elements, {len(rows)} chicken places)")
 
 
@@ -189,12 +210,13 @@ def main() -> None:
         return self_test()
     refresh = "--refresh" in sys.argv
     elements = []
-    for region in REGIONS:
-        found = fetch_region(region, refresh)
-        print(f"{region}: {len(found)} elements", file=sys.stderr)
+    for area in AREAS:
+        found = fetch_region(area, refresh)
+        print(f"{area}: {len(found)} elements, {len(collect(found)[0])} chicken places", file=sys.stderr)
         elements += found
     rows, rules = collect(elements)
-    upsert(list(rows.values()))
+    if "--dry-run" not in sys.argv:
+        upsert(list(rows.values()))
     report(rows, rules)
 
 

@@ -4,7 +4,7 @@ Status: v7, v1 and v1.1 shipped; the app is approved by Apple on the App Store.
 
 ## Objective
 
-An iOS app for chicken lovers in mainland France: a map of chicken restaurants (fast food and sit-down), where people can rate and comment.
+An iOS app for chicken lovers in France, mainland and overseas: a map of chicken restaurants (fast food and sit-down), where people can rate and comment.
 
 **User stories (v1)**
 - As a visitor, I open the app and see chicken restaurants near me on a map, without creating an account.
@@ -13,7 +13,7 @@ An iOS app for chicken lovers in mainland France: a map of chicken restaurants (
 - As a user, I can report a comment and block another user. A comment with 3 or more reports is hidden automatically until the admin reviews it. (App Store guideline 1.2.)
 - As a user, I can delete my account and all my data from inside the app. (App Store guideline 5.1.1(v).)
 
-**Out of v1:** menus (OpenStreetMap has no menu data; see below), users suggesting missing restaurants, overseas France (DOM-TOM), photos, search, filters, favorites, Android, web, push notifications.
+**Out of v1:** menus (OpenStreetMap has no menu data; see below), users suggesting missing restaurants, photos, search, filters, favorites, Android, web, push notifications.
 
 ## Restaurant data
 
@@ -21,7 +21,7 @@ Source: OpenStreetMap, imported by a script. Free, and the data can be stored un
 
 **No menus.** OpenStreetMap doesn't store menus: only 1 place in all of France has a menu link (`menu:url`). "Serves chicken" can't be detected from the data, and almost every restaurant serves some chicken anyway. So the app maps **chicken-specialist** places.
 
-**Rule: what counts as chicken**, for places with `amenity=restaurant` or `amenity=fast_food` in mainland France:
+**Rule: what counts as chicken**, for places with `amenity=restaurant` or `amenity=fast_food` in France (mainland and overseas):
 
 | Rule | France count (taginfo, Oct 2026, all object types) |
 |---|---|
@@ -32,7 +32,7 @@ Source: OpenStreetMap, imported by a script. Free, and the data can be stored un
 
 Chicken words (case- and accent-insensitive): `poulet`, `chicken`, `frango`, `pollo`, `brasa`, `churrasc`, `rôtisserie`, `wings`, `tenders`. Each word must start a word in the name ("Apollo Pizza" doesn't match `pollo`; `churrasc` matches churrasco and churrascaria).
 
-Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints the real count per rule. Places missing from OpenStreetMap won't appear until someone suggests them in the app (v1.1) and the admin adds them to OpenStreetMap.
+Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints the real count per rule and per area. Overseas France adds about 50 (dry run, Dec 2026: La Réunion 13, Guadeloupe 11, Guyane 6, Nouvelle-Calédonie 6, Martinique 5, Mayotte 5, Polynésie 2, Saint-Martin 1, Saint-Pierre-et-Miquelon 1, Saint-Barthélemy and Wallis-et-Futuna 0), for about 1,800 in all. Places missing from OpenStreetMap won't appear until someone suggests them in the app (v1.1) and the admin adds them to OpenStreetMap.
 
 ## Key decisions
 
@@ -137,6 +137,7 @@ Saving a rating updates the sheet right away (optimistic) and rolls back with th
 Build:  xcodebuild -scheme LaCartoPoulet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 Test:   xcodebuild -scheme LaCartoPoulet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test
 Import: python3 scripts/import_osm.py        # Overpass → Supabase restaurants table (upsert on osm_id)
+        python3 scripts/import_osm.py --dry-run   # same fetch, prints counts per area, writes nothing
 DB:     supabase db push                     # apply migrations in supabase/migrations
 ```
 
@@ -227,6 +228,7 @@ All criteria are met, and the app is approved by Apple on the App Store.
 - v1.1 filters (2026-10-25): chips under the search bar — Tous, Fast food, Restaurant, 4+ pilons. They filter the restaurants already loaded on the map, client-side; `restaurants_in_bbox` now also returns `avg_stars` (migration 0010).
 - v1.1 suggest a restaurant (2026-10-25): signed-in users send a name, an address and an optional note (`suggestions`, write-only, migration 0011). The admin adds good ones to OpenStreetMap, so OSM stays the only source and the monthly import picks them up if their name passes the chicken rule. Entry points: an empty search result and Mon compte.
 - Release (2026-12-19): v1 and v1.1 done, all success criteria met; the app is approved by Apple on the App Store.
+- Overseas France (2026-12-19): the import also covers Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Martin, Saint-Barthélemy, Saint-Pierre-et-Miquelon, Polynésie française, Nouvelle-Calédonie and Wallis-et-Futuna, with the same chicken rule. In OSM each one is an `admin_level=3` boundary tagged with its ISO 3166-1 code, so all eleven cost one Overpass query each and nothing else. The DB functions already worked anywhere (no bbox limit). The town search now keeps overseas results (Apple reports them as `RE`, `GP`…, not `FR`) and favours places around the map centre instead of mainland France. Location refused still opens on Paris.
 - UI: native iOS + brand touch; ratings shown as drumsticks 🍗 1–5 (custom icon, accessible); no brand assets exist, so the spec defines palette, icon direction and tone.
 
 ## Open Questions
