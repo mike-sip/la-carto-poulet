@@ -10,12 +10,15 @@ struct Rating: Decodable, Identifiable, Equatable {
     let userID: UUID
     /// Written by the signed-in user: no "Signaler" or "Bloquer" on it.
     let isMine: Bool
+    /// Storage path in the `rating-photos` bucket; nil without a photo.
+    var photoPath: String?
 
     enum CodingKeys: String, CodingKey {
         case id, stars, comment, nickname
         case createdAt = "created_at"
         case userID = "user_id"
         case isMine = "is_mine"
+        case photoPath = "photo_path"
     }
 }
 
@@ -26,6 +29,12 @@ struct MyRating: Decodable, Equatable {
     let comment: String?
     /// Hidden after 3 reports: only its author still sees it, in the form.
     var hidden = false
+    var photoPath: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, stars, comment, hidden
+        case photoPath = "photo_path"
+    }
 }
 
 /// Average over every visible rating, blocked authors included (`restaurant_stats` view).

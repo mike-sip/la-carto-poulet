@@ -13,7 +13,7 @@ An iOS app for chicken lovers in mainland France: a map of chicken restaurants (
 - As a user, I can report a comment and block another user. A comment with 3 or more reports is hidden automatically until the admin reviews it. (App Store guideline 1.2.)
 - As a user, I can delete my account and all my data from inside the app. (App Store guideline 5.1.1(v).)
 
-**Out of v1:** menus (OpenStreetMap has no menu data; see below), users suggesting missing restaurants, overseas France (DOM-TOM), photos, search, filters, favorites, Android, web, push notifications.
+**Out of v1:** menus (OpenStreetMap has no menu data; see below), users suggesting missing restaurants, overseas France (DOM-TOM), search, filters, favorites, Android, web, push notifications.
 
 ## Restaurant data
 
@@ -65,7 +65,7 @@ Map (home) ──tap marker──▶ Restaurant sheet ──"Donner mon avis"─
 ```
 1. **Map:** full screen. Chicken-pin markers; they gather into nests when zoomed out, and below a zoom threshold a "Zoome pour voir les restos" pill replaces them. "Ma position" button. First launch: system location prompt with a French explanation; on refusal, the map opens on Paris.
 2. **Restaurant sheet:** bottom sheet, half then full height. Yolk header: name, "Fast food à Lyon 7e", drumstick average + "12 avis", buttons "Donner mon avis" (`Comb`, filled) and "Itinéraire" (opens Apple Maps). Comments newest first: author nickname, drumsticks, date, text. Empty: "Pas encore d'avis. Sois le premier !"
-3. **Rating form:** title "Alors, ce poulet ?", 5 tappable drumsticks with the rating word under them, comment field with a "0/1000" counter, "Publier". If the user already rated: prefilled, plus "Supprimer mon avis".
+3. **Rating form:** title "Alors, ce poulet ?", 5 tappable drumsticks with the rating word under them, comment field with a "0/1000" counter, an optional photo ("Ajouter une photo", then "Changer la photo" / "Retirer la photo"), "Publier". If the user already rated: prefilled, plus "Supprimer mon avis".
 4. **Sign-in sheet:** email → "Recevoir le code" → 6-digit code field (iOS autofill from Mail) → first time only: choose a nickname (3–20 chars, unique) → done. The email is never shown to other users.
 5. **Account:** email, nickname, blocked users (swipe to unblock), "Données © OpenStreetMap contributors", "Se déconnecter", "Supprimer mon compte" (red, confirmation dialog).
 6. **Report sheet:** reasons "Insultant", "Spam", "Hors sujet", "Autre".
@@ -162,7 +162,8 @@ SPEC.md                   → this file
 restaurants (id, osm_id unique, name, kind ('fast_food'|'restaurant'), address, city,
              location geography(Point), brand, cuisine, updated_at)
 ratings     (id, restaurant_id → restaurants, user_id → auth.users, stars 1..5, comment ≤ 1000 chars,
-             hidden bool default false, created_at, updated_at, unique(restaurant_id, user_id))
+             hidden bool default false, photo_path (in the user's own folder), created_at, updated_at,
+             unique(restaurant_id, user_id))
 profiles    (user_id → auth.users primary key, nickname unique 3..20 chars)
 reports     (rating_id, reporter_id, reason, created_at, primary key (rating_id, reporter_id))
 blocks      (blocker_id, blocked_id, primary key both)
@@ -226,6 +227,7 @@ All criteria are met, and the app is approved by Apple on the App Store.
 - v1.1 search (2026-10-25): one field on the map for restaurant names (`search_restaurants`, case- and accent-insensitive, 20 max) and French towns/addresses (Apple MapKit search, no key). Results show the distance from the map centre, since most OSM places have no city.
 - v1.1 filters (2026-10-25): chips under the search bar — Tous, Fast food, Restaurant, 4+ pilons. They filter the restaurants already loaded on the map, client-side; `restaurants_in_bbox` now also returns `avg_stars` (migration 0010).
 - v1.1 suggest a restaurant (2026-10-25): signed-in users send a name, an address and an optional note (`suggestions`, write-only, migration 0011). The admin adds good ones to OpenStreetMap, so OSM stays the only source and the monthly import picks them up if their name passes the chicken rule. Entry points: an empty search result and Mon compte.
+- Photos in ratings (2026-12-19): one optional photo per rating, picked with `PhotosPicker` (no photo-library permission needed). The app shrinks it to at most 1600 px on the longest side and saves it as JPEG at quality 0.7 (0.5 then 0.3 if still too big), without metadata so no GPS position leaks; the `rating-photos` bucket (public read, free tier 1 GB) refuses anything that isn't JPEG or is over 500 KB. Users write only in their own `user_id/` folder, file names are random UUIDs. A photo follows its rating's moderation: not listed once the rating is hidden after 3 reports or its author is blocked. Deleting a rating or an account deletes the photos too (Storage API from the app, plus a database safety net). Migration 0014.
 - Release (2026-12-19): v1 and v1.1 done, all success criteria met; the app is approved by Apple on the App Store.
 - UI: native iOS + brand touch; ratings shown as drumsticks 🍗 1–5 (custom icon, accessible); no brand assets exist, so the spec defines palette, icon direction and tone.
 
