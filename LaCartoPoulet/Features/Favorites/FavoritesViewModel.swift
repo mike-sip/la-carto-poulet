@@ -18,6 +18,7 @@ import Observation
     private(set) var pending: Set<Int> = []
     /// Hearts tapped while a load runs: the local state wins over the server's answer, which may predate them.
     private var touchedDuringLoad: Set<Int>?
+    private var loadGeneration = 0  // a newer load or a sign-out makes an older load's result stale
 
     private let repository: FavoriteRepository
 
@@ -33,6 +34,8 @@ import Observation
     func load(signedIn: Bool) async {
         loadError = nil
         toggleError = nil
+        loadGeneration += 1
+        let generation = loadGeneration
         guard signedIn else {
             favorites = []
             return
@@ -40,11 +43,14 @@ import Observation
         isLoading = true
         touchedDuringLoad = pending  // a request already in flight may land after the server read the list
         defer {
-            isLoading = false
-            touchedDuringLoad = nil
+            if generation == loadGeneration {
+                isLoading = false
+                touchedDuringLoad = nil
+            }
         }
         do {
             var fresh = try await repository.favorites()
+            guard generation == loadGeneration else { return }
             for id in touchedDuringLoad ?? [] {
                 fresh.removeAll { $0.id == id }
                 if let local = favorites.first(where: { $0.id == id }) { fresh.insert(local, at: 0) }
@@ -52,6 +58,7 @@ import Observation
             favorites = fresh
         } catch is CancellationError {
         } catch {
+            guard generation == loadGeneration else { return }
             loadError = "Impossible de charger tes favoris."
         }
     }

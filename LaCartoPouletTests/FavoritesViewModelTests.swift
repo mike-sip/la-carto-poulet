@@ -87,6 +87,18 @@ final class FakeFavoriteRepository: FavoriteRepository, @unchecked Sendable {
         #expect(model.favorites.map(\.id) == [3, 1, 2])
     }
 
+    @Test func signOutDuringALoadWins() async {
+        let repo = SlowLoadFavoriteRepository()
+        repo.saved = [Self.restaurant(1)]
+        let model = FavoritesViewModel(repository: repo)
+        let load = Task { await model.load(signedIn: true) }
+        await repo.started()
+        await model.load(signedIn: false)
+        repo.finish()  // the stale load returns the old user's list
+        await load.value
+        #expect(model.favorites.isEmpty && !model.isLoading)
+    }
+
     @Test func signOutEmptiesTheList() async {
         let repo = FakeFavoriteRepository()
         repo.saved = [Self.restaurant(1)]

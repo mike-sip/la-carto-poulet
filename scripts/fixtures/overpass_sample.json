@@ -22,5 +22,13 @@
   {"type": "node", "id": 9, "lat": 43.3, "lon": 5.38, "expect": null,
    "tags": {"amenity": "cafe", "name": "Café du Poulet"}},
   {"type": "node", "id": 10, "lat": 47.2, "lon": -1.55, "expect": "portuguese/peruvian + name",
-   "tags": {"amenity": "restaurant", "name": "Pollos a la Brasa", "cuisine": "peruvian"}}
+   "tags": {"amenity": "restaurant", "name": "Pollos a la Brasa", "cuisine": "peruvian"}},
+  {"type": "node", "id": 21, "lat": -20.88, "lon": 55.45, "expect": "name",
+   "tags": {"amenity": "fast_food", "name": "Poulet Boucané Ti Case", "addr:city": "Saint-Denis"}},
+  {"type": "node", "id": 22, "lat": 16.24, "lon": -61.53, "expect": "brand",
+   "tags": {"amenity": "fast_food", "name": "KFC Destreland", "brand": "KFC", "cuisine": "burger"}},
+  {"type": "node", "id": 23, "lat": -17.54, "lon": -149.57, "expect": "cuisine",
+   "tags": {"amenity": "restaurant", "name": "Le Coq de Papeete", "cuisine": "chicken"}},
+  {"type": "node", "id": 24, "lat": -12.78, "lon": 45.23, "expect": null,
+   "tags": {"amenity": "restaurant", "name": "Le Lagon", "cuisine": "seafood"}}
 ]}
