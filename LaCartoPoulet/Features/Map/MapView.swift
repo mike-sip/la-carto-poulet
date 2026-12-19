@@ -15,6 +15,8 @@ struct MapView: View {
     @State private var loadTask: Task<Void, Never>?
     @State private var selected: Restaurant?
     @State private var showsAccount = false
+    /// A favorite picked in Mon compte; shown once that sheet is gone, since two sheets can't overlap.
+    @State private var favoriteToShow: Restaurant?
     @State private var query = ""
     /// The name to prefill when suggesting a missing restaurant; nil when the sheet is closed.
     @State private var suggestedName: String?
@@ -89,8 +91,14 @@ struct MapView: View {
             guard !Task.isCancelled else { return }
             await model.search(query)
         }
-        .sheet(isPresented: $showsAccount) {
-            AccountView(model: account)
+        .sheet(isPresented: $showsAccount, onDismiss: {
+            if let favoriteToShow { show(favoriteToShow) }
+            favoriteToShow = nil
+        }) {
+            AccountView(model: account) { restaurant in
+                favoriteToShow = restaurant
+                showsAccount = false
+            }
         }
         .sheet(isPresented: Binding { suggestedName != nil } set: { if !$0 { suggestedName = nil } }) {
             SuggestSheet(account: account, name: suggestedName ?? "")
@@ -323,5 +331,5 @@ struct OSMCredit: View {
 }
 
 #Preview {
-    MapView().environment(AccountViewModel())
+    MapView().environment(AccountViewModel()).environment(FavoritesViewModel())
 }
