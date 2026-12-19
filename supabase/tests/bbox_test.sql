@@ -1,11 +1,14 @@
 begin;
-select plan(5);
+select plan(7);
 
 -- Mid-Atlantic, far from any imported restaurant.
 insert into public.restaurants (osm_id, name, kind, location) values
   ('node/901', 'Poulet Centre', 'restaurant', 'SRID=4326;POINT(-30.00 40.00)'),
   ('node/902', 'Poulet Bord', 'fast_food', 'SRID=4326;POINT(-30.09 40.09)'),
-  ('node/903', 'Poulet Dehors', 'fast_food', 'SRID=4326;POINT(-31.00 40.00)');
+  ('node/903', 'Poulet Dehors', 'fast_food', 'SRID=4326;POINT(-31.00 40.00)'),
+  -- Overseas France: southern hemisphere east (La Réunion) and west (Tahiti).
+  ('node/904', 'Poulet Réunion', 'fast_food', 'SRID=4326;POINT(55.45 -20.88)'),
+  ('node/905', 'Poulet Tahiti', 'restaurant', 'SRID=4326;POINT(-149.57 -17.54)');
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000b1', 'b1@test.fr');
 insert into public.profiles values ('00000000-0000-0000-0000-0000000000b1', 'TestBbox1');
@@ -24,6 +27,11 @@ select is((select avg_stars from public.restaurants_in_bbox(39.9, -30.1, 40.1, -
           4.0::double precision, 'returns the average rating');
 select is((select avg_stars from public.restaurants_in_bbox(39.9, -30.1, 40.1, -29.9) where name = 'Poulet Bord'),
           null, 'no average when nobody rated it');
+
+select is((select array_agg(name) from public.restaurants_in_bbox(-20.92, 55.41, -20.84, 55.49)),
+          array['Poulet Réunion'], 'works in La Réunion');
+select is((select array[lat, lng] from public.restaurants_in_bbox(-17.58, -149.61, -17.50, -149.53)),
+          array[-17.54, -149.57]::double precision[], 'works in Tahiti, west and south');
 
 select * from finish();
 rollback;

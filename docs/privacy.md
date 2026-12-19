@@ -32,6 +32,7 @@ Pour noter un resto, tu crées un compte. On enregistre alors :
 | Tes signalements | Masquer les commentaires signalés 3 fois et les faire vérifier | L'administrateur |
 | Les utilisateurs que tu bloques | Cacher leurs avis pour toi | Personne d'autre que toi |
 | Tes suggestions de restos (nom, adresse, note) | Ajouter les restos manquants à OpenStreetMap | L'administrateur |
+| Tes restos favoris | Te les montrer dans Mon compte | Personne d'autre que toi |
 
 Il n'y a ni publicité, ni pistage, ni revente de données, ni outil de mesure d'audience.
 
@@ -44,7 +45,7 @@ Les échanges entre l'app et ces services sont chiffrés (HTTPS).
 
 ## Combien de temps
 
-Tes données sont gardées tant que ton compte existe. Tu peux supprimer ton compte depuis l'app, dans **Mon compte → Supprimer mon compte**. Ton email, ton pseudo, tes avis, tes signalements, tes blocages et tes suggestions sont alors effacés tout de suite et définitivement.
+Tes données sont gardées tant que ton compte existe. Tu peux supprimer ton compte depuis l'app, dans **Mon compte → Supprimer mon compte**. Ton email, ton pseudo, tes avis, tes signalements, tes blocages, tes suggestions et tes favoris sont alors effacés tout de suite et définitivement.
 
 ## Tes droits
 
