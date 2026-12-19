@@ -30,9 +30,11 @@ Pour noter un resto, tu crées un compte. On enregistre alors :
 | Un jeton Apple (si tu te connectes avec Apple) | Révoquer l'accès de l'app à ton identifiant Apple quand tu supprimes ton compte | Personne |
 | Ton pseudo | L'afficher à côté de tes avis | Tous les utilisateurs |
 | Tes avis (note et commentaire) | Les afficher sur la fiche du resto | Tous les utilisateurs |
+| La photo jointe à un avis (redimensionnée, sans position GPS) | L'afficher sous ton commentaire | Tous les utilisateurs |
 | Tes signalements | Masquer les commentaires signalés 3 fois et les faire vérifier | L'administrateur |
 | Les utilisateurs que tu bloques | Cacher leurs avis pour toi | Personne d'autre que toi |
 | Tes suggestions de restos (nom, adresse, note) | Ajouter les restos manquants à OpenStreetMap | L'administrateur |
+| Tes restos favoris | Te les montrer dans Mon compte | Personne d'autre que toi |
 
 Il n'y a ni publicité, ni pistage, ni revente de données, ni outil de mesure d'audience.
 
@@ -46,7 +48,7 @@ Les échanges entre l'app et ces services sont chiffrés (HTTPS).
 
 ## Combien de temps
 
-Tes données sont gardées tant que ton compte existe. Tu peux supprimer ton compte depuis l'app, dans **Mon compte → Supprimer mon compte**. Ton email, ton pseudo, ton jeton Apple (révoqué auprès d'Apple), tes avis, tes signalements, tes blocages et tes suggestions sont alors effacés tout de suite et définitivement.
+Tes données sont gardées tant que ton compte existe. Tu peux supprimer ton compte depuis l'app, dans **Mon compte → Supprimer mon compte**. Ton email, ton pseudo, ton jeton Apple (révoqué auprès d'Apple), tes avis et leurs photos, tes signalements, tes blocages, tes suggestions et tes favoris sont alors effacés tout de suite et définitivement.
 
 ## Tes droits
 

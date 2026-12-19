@@ -3,12 +3,15 @@ import SwiftUI
 @main
 struct LaCartoPouletApp: App {
     @State private var account = AccountViewModel()
+    @State private var favorites = FavoritesViewModel()
 
     var body: some Scene {
         WindowGroup {
             MapView()
                 .environment(account)
+                .environment(favorites)
                 .task { await account.restore() }
+                .task(id: account.isSignedIn) { await favorites.load(signedIn: account.isSignedIn) }
         }
     }
 }

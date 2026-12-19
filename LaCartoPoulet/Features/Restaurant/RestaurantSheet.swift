@@ -9,10 +9,12 @@ struct RestaurantSheet: View {
     var onPublished: () -> Void = {}
 
     @Environment(AccountViewModel.self) private var account
+    @Environment(FavoritesViewModel.self) private var favorites
     @State private var ratings: [Rating]?
     @State private var stats: RatingStats?
     @State private var failed = false
     @State private var showsForm = false
+    @State private var signsIn = false
     @State private var reporting: Rating?
     @State private var blocking: Rating?
 
@@ -28,6 +30,12 @@ struct RestaurantSheet: View {
                         .foregroundStyle(Color("Feet"))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color("Feet"), lineWidth: 2))
+                    if let error = favorites.toggleError, error.restaurantID == restaurant.id {
+                        Text(error.message)
+                            .font(.subheadline)
+                            .foregroundStyle(Color("Comb"))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 .padding(16)
                 list.padding(.horizontal, 16)
@@ -47,6 +55,7 @@ struct RestaurantSheet: View {
                 AccountView(model: account)
             }
         }
+        .sheet(isPresented: $signsIn) { AccountView(model: account) }
         .sheet(item: $reporting, onDismiss: { Task { await load() } }) { rating in
             if account.isSignedIn {
                 ReportSheet(rating: rating, repository: repository).presentationDetents([.medium, .large])
@@ -68,9 +77,19 @@ struct RestaurantSheet: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(restaurant.name)
-                .font(.display(26, relativeTo: .title2))
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .top, spacing: 8) {
+                Text(restaurant.name)
+                    .font(.display(26, relativeTo: .title2))
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                FavoriteButton(isOn: favorites.isFavorite(restaurant.id)) {
+                    // Signed out, the heart opens sign-in, like "Donner mon avis".
+                    if account.isSignedIn { Task { await favorites.toggle(restaurant) } } else { signsIn = true }
+                }
+                .disabled(favorites.pending.contains(restaurant.id))
+                .padding(.top, -8)
+                .padding(.trailing, -12)  // the 44-pt target reaches into the margin, the heart lines up with it
+            }
             Text(subtitle).font(.subheadline)
             if let address = restaurant.address {
                 Text(address).font(.subheadline)
@@ -121,7 +140,7 @@ struct RestaurantSheet: View {
             let placeholders = (1...3).map { Rating(id: -$0, stars: 4, comment: "Les tenders sont croustillants, la sauce vaut le détour.", createdAt: .now, nickname: "Poulette", userID: UUID(), isMine: true) }
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(ratings ?? placeholders) { rating in
-                    RatingRow(rating: rating, onReport: rating.isMine ? nil : { reporting = rating },
+                    RatingRow(rating: rating, photoURL: rating.photoPath.flatMap(repository.photoURL), onReport: rating.isMine ? nil : { reporting = rating },
                               onBlock: rating.isMine || !account.isSignedIn ? nil : { blocking = rating })
                 }
             }
@@ -151,6 +170,7 @@ struct RestaurantSheet: View {
 /// One comment: nickname, drumsticks, "il y a 2 jours", text.
 struct RatingRow: View {
     let rating: Rating
+    var photoURL: URL?
     /// Nil on my own rating.
     var onReport: (() -> Void)?
     /// Nil on my own rating and when signed out.
@@ -184,6 +204,9 @@ struct RatingRow: View {
             if let comment = rating.comment {
                 Text(comment).font(.subheadline)
             }
+            if let photoURL {
+                RatingPhotoView(url: photoURL, label: "Photo de \(rating.nickname)").padding(.top, 4)
+            }
         }
         .foregroundStyle(Color("Ink"))
         .padding(.bottom, 8)
@@ -205,5 +228,6 @@ struct RatingRow: View {
                                                city: "Lyon 7e", lat: 45.75, lng: 4.84))
             .presentationDetents([.medium, .large])
             .environment(AccountViewModel())
+            .environment(FavoritesViewModel())
     }
 }
