@@ -70,21 +70,55 @@ struct MapViewModelTests {
     }
 
     @Test func searchFindsRestaurants() async {
-        let model = MapViewModel(repository: FakeRepository(.success([restaurant(1, 45.76, 4.84)])), findPlaces: { _ in [] })
+        let model = MapViewModel(repository: FakeRepository(.success([restaurant(1, 45.76, 4.84)])), findPlaces: { _, _ in [] })
         await model.search("poulet")
         #expect(model.foundRestaurants.map(\.id) == [1])
     }
 
     @Test func searchNeedsTwoLetters() async {
         let repository = FakeRepository(.success([restaurant(1, 45.76, 4.84)]))
-        let model = MapViewModel(repository: repository, findPlaces: { _ in [] })
+        let model = MapViewModel(repository: repository, findPlaces: { _, _ in [] })
         await model.search(" p ")
         #expect(model.foundRestaurants.isEmpty)
         #expect(repository.calls == 0)
     }
 
+    @Test func placeSearchFavoursTheVisibleMap() async {
+        let reunion = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: -21.1, longitude: 55.5),
+                                         span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08))
+        var near: CLLocationCoordinate2D?
+        let model = MapViewModel(repository: FakeRepository(.success([])), findPlaces: { _, center in
+            near = center
+            return []
+        })
+        _ = await model.load(reunion)
+        await model.search("Saint-Pierre")
+        #expect(near?.latitude == -21.1 && near?.longitude == 55.5)
+        #expect(MapViewModel.searchRegion(near: near).center.latitude == -21.1)
+        #expect(MapViewModel.searchRegion(near: nil).center.latitude == 46.6)  // mainland before the map loads
+        let futuna = MapViewModel.searchRegion(near: CLLocationCoordinate2D(latitude: -14.3, longitude: -178.1))
+        #expect(futuna.center.longitude - futuna.span.longitudeDelta / 2 >= -180)  // no antimeridian crossing
+    }
+
+    @Test func overseasPlacesCountAsFrench() {
+        for code in ["FR", "GP", "MQ", "GF", "RE", "YT", "MF", "BL", "PM", "PF", "NC", "WF"] {
+            #expect(MapViewModel.frenchCountryCodes.contains(code))
+        }
+        #expect(!MapViewModel.frenchCountryCodes.contains("BE"))
+        #expect(!MapViewModel.frenchCountryCodes.contains("SX"))  // Dutch Sint Maarten
+    }
+
+    @Test func loadsFarFromMainland() async {
+        let tahiti = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: -17.54, longitude: -149.57),
+                                        span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08))
+        let model = MapViewModel(repository: FakeRepository(.success([restaurant(1, -17.54, -149.57)])))
+        #expect(await model.load(tahiti))
+        #expect(!model.isTooFar && model.restaurants.map(\.id) == [1])
+        #expect(MapViewModel.clusters(model.restaurants, in: tahiti).count == 1)
+    }
+
     @Test func offlineSearchFindsNothing() async {
-        let model = MapViewModel(repository: FakeRepository(.failure(Offline())), findPlaces: { _ in [] })
+        let model = MapViewModel(repository: FakeRepository(.failure(Offline())), findPlaces: { _, _ in [] })
         await model.search("poulet")
         #expect(model.foundRestaurants.isEmpty)
     }

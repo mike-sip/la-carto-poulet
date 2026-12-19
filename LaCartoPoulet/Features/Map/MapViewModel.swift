@@ -33,12 +33,14 @@ final class MapViewModel {
     private(set) var foundPlaces: [Place] = []
     /// The query the found results belong to, so "no results" never shows for a query still being typed.
     private(set) var searchedQuery = ""
+    /// The last region the map asked for; place search favours places around its centre.
+    private(set) var region: MKCoordinateRegion?
 
     private let repository: RestaurantRepository
-    private let findPlaces: (String) async -> [Place]
+    private let findPlaces: (String, CLLocationCoordinate2D?) async -> [Place]
 
     init(repository: RestaurantRepository = SupabaseRestaurantRepository(),
-         findPlaces: @escaping (String) async -> [Place] = MapViewModel.applePlaces) {
+         findPlaces: @escaping (String, CLLocationCoordinate2D?) async -> [Place] = MapViewModel.applePlaces) {
         self.repository = repository
         self.findPlaces = findPlaces
     }
@@ -50,7 +52,7 @@ final class MapViewModel {
         let coordinate: CLLocationCoordinate2D
     }
 
-    /// Restaurants by name and French towns or addresses. A failed half just shows no results.
+    /// Restaurants by name and French towns or addresses, mainland or overseas. A failed half just shows no results.
     func search(_ query: String) async {
         let query = query.trimmingCharacters(in: .whitespaces)
         guard query.count >= 2 else {
@@ -59,7 +61,7 @@ final class MapViewModel {
             return
         }
         async let restaurants = try? repository.search(query)
-        async let places = findPlaces(query)
+        async let places = findPlaces(query, region?.center)
         let (r, p) = await (restaurants, places)
         guard !Task.isCancelled else { return }  // a newer query is on its way
         foundRestaurants = r ?? []
@@ -67,20 +69,32 @@ final class MapViewModel {
         searchedQuery = query
     }
 
-    static func applePlaces(_ query: String) async -> [Place] {
+    /// Mainland France plus overseas France: Apple reports overseas places under their own ISO country code.
+    static let frenchCountryCodes: Set<String> = ["FR", "GP", "MQ", "GF", "RE", "YT", "MF", "BL", "PM", "PF", "NC", "WF"]
+
+    /// A 10° hint around the map (so "Saint-Pierre" finds the one nearby), or around mainland France before the map loads.
+    static func searchRegion(near center: CLLocationCoordinate2D?) -> MKCoordinateRegion {
+        let center = center ?? CLLocationCoordinate2D(latitude: 46.6, longitude: 2.4)
+        // Keeps the 10° box inside ±180 so it never crosses the antimeridian (Futuna is at -178).
+        let longitude = min(max(center.longitude, -175), 175)
+        return MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: center.latitude, longitude: longitude),
+                                  span: MKCoordinateSpan(latitudeDelta: 10, longitudeDelta: 10))
+    }
+
+    static func applePlaces(_ query: String, near center: CLLocationCoordinate2D?) async -> [Place] {
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = query
         request.resultTypes = .address
-        request.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 46.6, longitude: 2.4),
-                                            span: MKCoordinateSpan(latitudeDelta: 10, longitudeDelta: 10))
+        request.region = searchRegion(near: center)
         let items = (try? await MKLocalSearch(request: request).start().mapItems) ?? []
-        return items.filter { $0.placemark.isoCountryCode == "FR" }.prefix(5).map {
+        return items.filter { frenchCountryCodes.contains($0.placemark.isoCountryCode ?? "") }.prefix(5).map {
             Place(name: $0.name ?? query, detail: $0.placemark.postalCode, coordinate: $0.placemark.coordinate)
         }
     }
 
     /// One attempt. Returns false on a network error so the caller can retry; old markers stay.
     func load(_ region: MKCoordinateRegion) async -> Bool {
+        self.region = region
         isTooFar = region.span.latitudeDelta > Self.maxLatitudeSpan
         guard !isTooFar else { return true }
         isLoading = true

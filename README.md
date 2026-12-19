@@ -1,6 +1,6 @@
 <p align="center"><img src="design/logo.svg" alt="La Carto'Poulet" width="320"></p>
 
-App iPhone qui recense les restos spécialisés dans le poulet en France métropolitaine : une carte, des notes en pilons (1 à 5) et des commentaires.
+App iPhone qui recense les restos spécialisés dans le poulet en France, métropole et outre-mer : une carte, des notes en pilons (1 à 5) et des commentaires.
 
 - Carte des restos autour de soi, consultable sans compte
 - Fiche resto : adresse, type, moyenne, nombre d'avis, commentaires, itinéraire dans Plans
@@ -34,7 +34,7 @@ Pour importer les restos (le script a besoin de la clé `service_role`, à ne pa
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_KEY=... python3 scripts/import_osm.py
 ```
 
-Les réponses Overpass sont gardées en cache dans `data/osm/`. `--refresh` les retélécharge. Relancer le script ne crée pas de doublons.
+Les réponses Overpass sont gardées en cache dans `data/osm/`, un fichier par région de métropole et par territoire d'outre-mer. `--refresh` les retélécharge. `--dry-run` télécharge et affiche les nombres par zone sans rien écrire (pas besoin de clé). Relancer le script ne crée pas de doublons.
 
 Les codes de connexion envoyés en local s'affichent dans Mailpit : http://127.0.0.1:54324.
 
@@ -47,7 +47,7 @@ SUPABASE_URL=https://tnkkgcyeokiuxjtrnyfr.supabase.co SUPABASE_SERVICE_KEY=... p
 ```
 
 - `--refresh` est indispensable. Sans lui, le script réimporte le cache du mois précédent.
-- Si une région ne se télécharge pas, le script s'arrête avant d'écrire quoi que ce soit dans la base. Relance-le plus tard.
+- Si une région ou un territoire d'outre-mer ne se télécharge pas, le script s'arrête avant d'écrire quoi que ce soit dans la base. Relance-le plus tard.
 - Le script met la base à jour, puis affiche le nombre de restos par règle et 20 exemples tirés au hasard. Le total doit rester proche de celui du mois précédent (environ 1 700).
 - **Un resto supprimé d'OpenStreetMap disparaît de l'app, et ses avis avec lui.** Cette suppression a déjà eu lieu quand les nombres s'affichent. Une chute brutale signale un problème côté OSM : écris-moi avant de relancer le script.
 
