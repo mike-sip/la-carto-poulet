@@ -1,6 +1,6 @@
 # Spec: La Carto'Poulet
 
-Status: v6, Chicken land design and logo added; waiting for approval.
+Status: v7, v1 and v1.1 shipped; the app is approved by Apple on the App Store.
 
 ## Objective
 
@@ -32,7 +32,7 @@ Source: OpenStreetMap, imported by a script. Free, and the data can be stored un
 
 Chicken words (case- and accent-insensitive): `poulet`, `chicken`, `frango`, `pollo`, `brasa`, `churrasc`, `rôtisserie`, `wings`, `tenders`. Each word must start a word in the name ("Apollo Pizza" doesn't match `pollo`; `churrasc` matches churrasco and churrascaria).
 
-Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints the real count per rule. Places missing from OpenStreetMap won't appear until the "suggest a restaurant" feature exists (v1.1 candidate).
+Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints the real count per rule. Places missing from OpenStreetMap won't appear until someone suggests them in the app (v1.1) and the admin adds them to OpenStreetMap.
 
 ## Key decisions
 
@@ -42,7 +42,7 @@ Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints th
 | UI | SwiftUI + MapKit (Apple Maps) | Free, no map SDK or API key |
 | Language | French UI only | The app only covers France |
 | Backend | **Supabase** (Postgres + PostGIS, Auth, row-level security) | See below |
-| Auth | Email + 6-digit code (Supabase OTP) in v1. Sign in with Apple can be added once the Apple Developer account is paid | Works with a free Apple account. Email isn't a "social login", so Apple doesn't require Sign in with Apple alongside it |
+| Auth | Email + 6-digit code (Supabase OTP) in v1. Sign in with Apple can be added later; the Apple Developer account is now paid | Works with a free Apple account. Email isn't a "social login", so Apple doesn't require Sign in with Apple alongside it |
 | Data refresh | Re-run the import script by hand (monthly) | No infrastructure in v1 |
 
 **Why Supabase rather than CloudKit:** CloudKit needs the paid Apple Developer account even during development, and it can't run server-side logic like computing average ratings or auto-hiding a comment after 3 reports. It also locks the data to Apple, which blocks a later Android or web version. Supabase works today for free, all of that is plain SQL, and reports can be moderated from its dashboard. Cost: one free-tier Supabase project (it pauses after 7 days without activity until the app is live).
@@ -215,7 +215,7 @@ final class MapViewModel {
 6. Account deletion removes the user and all their data.
 7. All tests listed above pass.
 
-(TestFlight and App Store submission come after v1, once the developer account is paid.)
+All criteria are met, and the app is approved by Apple on the App Store.
 
 ## Decisions log
 
@@ -226,6 +226,7 @@ final class MapViewModel {
 - v1.1 search (2026-10-25): one field on the map for restaurant names (`search_restaurants`, case- and accent-insensitive, 20 max) and French towns/addresses (Apple MapKit search, no key). Results show the distance from the map centre, since most OSM places have no city.
 - v1.1 filters (2026-10-25): chips under the search bar — Tous, Fast food, Restaurant, 4+ pilons. They filter the restaurants already loaded on the map, client-side; `restaurants_in_bbox` now also returns `avg_stars` (migration 0010).
 - v1.1 suggest a restaurant (2026-10-25): signed-in users send a name, an address and an optional note (`suggestions`, write-only, migration 0011). The admin adds good ones to OpenStreetMap, so OSM stays the only source and the monthly import picks them up if their name passes the chicken rule. Entry points: an empty search result and Mon compte.
+- Release (2026-12-19): v1 and v1.1 done, all success criteria met; the app is approved by Apple on the App Store.
 - UI: native iOS + brand touch; ratings shown as drumsticks 🍗 1–5 (custom icon, accessible); no brand assets exist, so the spec defines palette, icon direction and tone.
 
 ## Open Questions
