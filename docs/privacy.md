@@ -4,9 +4,9 @@ title: Confidentialité – La Carto'Poulet
 
 # Politique de confidentialité
 
-*Dernière mise à jour : 25 octobre 2026*
+*Dernière mise à jour : 20 décembre 2026*
 
-La Carto'Poulet est une app iPhone qui montre les restos poulet de France métropolitaine et permet de les noter. Elle est éditée par Mike SIP, à titre personnel. Cette page explique quelles données l'app utilise, et pourquoi.
+La Carto'Poulet est une app iPhone qui montre les restos poulet de France, outre-mer compris, et permet de les noter. Elle est éditée par Mike SIP, à titre personnel. Cette page explique quelles données l'app utilise, et pourquoi.
 
 ## Sans compte
 
