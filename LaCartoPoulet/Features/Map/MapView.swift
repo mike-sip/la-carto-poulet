@@ -78,10 +78,11 @@ struct MapView: View {
                     }
                     .accessibilityLabel("Mon compte")
                 }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // bigger hides the map and overflows the circle
                 if searching && query.trimmingCharacters(in: .whitespaces).count >= 2 {
                     searchResults
                 } else if !searching {
-                    filterChips
+                    filterChips.dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 }
             }
             .padding(.horizontal, 16)
@@ -119,6 +120,7 @@ struct MapView: View {
         .overlay(alignment: .bottomTrailing) {
             OSMCredit()
                 .font(.caption2)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // full size in Mon compte; here it would cover the map
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(Color("Feather").opacity(0.85), in: Capsule())
@@ -174,14 +176,18 @@ struct MapView: View {
                 }
             if !query.isEmpty {
                 Button { query = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(Color("Feet"))
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color("Feet"))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Effacer la recherche")
+                .padding(.trailing, -12)  // the 44-pt target reaches into the margin
             }
         }
         .foregroundStyle(Color("Ink"))
         .padding(.horizontal, 14)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .background(Color("Feather"), in: Capsule())
         .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
     }
@@ -196,14 +202,15 @@ struct MapView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color(isOn ? "Feather" : "Ink"))
                             .padding(.horizontal, 14)
-                            .frame(height: 34)
+                            .frame(minHeight: 34)
                             .background(Color(isOn ? "Ink" : "Feather"), in: Capsule())
                             .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                            .frame(minHeight: 44)  // taller than the chip, for the tap target
+                            .contentShape(Rectangle())
                     }
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
-            .padding(.vertical, 4)  // room for the shadows
         }
         .scrollClipDisabled()
     }
@@ -233,7 +240,7 @@ struct MapView: View {
                         }
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color("Comb"))
-                        .frame(minHeight: 44)
+                        .buttonStyle(LinkButtonStyle())
                     }
                     .padding(.horizontal, 14)
                     .padding(.top, 10)
@@ -260,13 +267,14 @@ struct MapView: View {
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                icon().frame(width: 32).accessibilityHidden(true)
+                icon().frame(width: 32).dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.body.weight(.semibold)).foregroundStyle(Color("Ink"))
                     if let detail { Text(detail).font(.caption).foregroundStyle(Color("Feet")) }
                 }
                 Spacer(minLength: 0)
             }
+            .multilineTextAlignment(.leading)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .contentShape(Rectangle())

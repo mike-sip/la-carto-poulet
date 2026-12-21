@@ -19,10 +19,10 @@ struct AccountView: View {
                         LabeledContent("Email", value: model.email)
                         Text("Ton email n'est jamais montré aux autres.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color("InkSoft"))
                         Button("Suggérer un resto manquant") { suggests = true }
                             .foregroundStyle(Color("Feet"))
-                            .frame(minHeight: 44)
+                            .buttonStyle(LinkButtonStyle())
                         favoriteList
                         blockedList
                         if let error = model.error {
@@ -30,17 +30,18 @@ struct AccountView: View {
                         }
                         Button("Se déconnecter") { Task { await model.signOut() } }
                             .foregroundStyle(Color("Feet"))
-                            .frame(minHeight: 44)
+                            .buttonStyle(LinkButtonStyle())
                         Button("Supprimer mon compte", role: .destructive) { confirmsDelete = true }
                             .foregroundStyle(Color("Comb"))
-                            .frame(minHeight: 44)
+                            .buttonStyle(LinkButtonStyle())
                             .disabled(model.isWorking)
                     } else {
                         SignInView(model: model)
                     }
-                    HStack(spacing: 4) {
-                        Text("Données")
-                        OSMCredit()
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 4) { Text("Données"); OSMCredit() }
+                        VStack(alignment: .leading, spacing: 4) { Text("Données"); OSMCredit() }
+                            .multilineTextAlignment(.leading)
                     }
                     .font(.footnote)
                     .padding(.top, 16)
@@ -84,7 +85,7 @@ struct AccountView: View {
                 } else {
                     Text("Pas encore de favori. Touche le cœur d'un resto pour le retrouver ici.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color("InkSoft"))
                 }
             }
             ForEach(favorites.favorites) { restaurant in
@@ -93,7 +94,7 @@ struct AccountView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(restaurant.name).font(.body.weight(.semibold)).foregroundStyle(Color("Ink"))
                             if let city = restaurant.city {
-                                Text(city).font(.subheadline).foregroundStyle(.secondary)
+                                Text(city).font(.subheadline).foregroundStyle(Color("InkSoft"))
                             }
                         }
                         Spacer(minLength: 0)
@@ -118,14 +119,14 @@ struct AccountView: View {
     private var retryButton: some View {
         Button("Réessayer") { Task { await favorites.load(signedIn: model.isSignedIn) } }
             .foregroundStyle(Color("Feet"))
-            .frame(minHeight: 44)
+            .buttonStyle(LinkButtonStyle())
     }
 
     private var blockedList: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Utilisateurs bloqués").font(.headline).accessibilityAddTraits(.isHeader)
             if model.blocked.isEmpty {
-                Text("Aucun utilisateur bloqué").font(.subheadline).foregroundStyle(.secondary)
+                Text("Aucun utilisateur bloqué").font(.subheadline).foregroundStyle(Color("InkSoft"))
             }
             ForEach(model.blocked) { user in
                 HStack {
@@ -133,7 +134,7 @@ struct AccountView: View {
                     Spacer()
                     Button("Débloquer") { Task { await model.unblock(user) } }
                         .foregroundStyle(Color("Feet"))
-                        .frame(minHeight: 44)
+                        .buttonStyle(LinkButtonStyle())
                         .accessibilityLabel("Débloquer \(user.nickname)")
                 }
             }

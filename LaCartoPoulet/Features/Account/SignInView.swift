@@ -22,7 +22,7 @@ struct SignInView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 Text("ou par email")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color("InkSoft"))
                     .frame(maxWidth: .infinity)
                 TextField("Adresse email", text: $model.email)
                     .textContentType(.emailAddress)
@@ -50,14 +50,15 @@ struct SignInView: View {
                 Button("Me connecter") { Task { await model.verify() } }
                     .buttonStyle(PrimaryButtonStyle(isWorking: model.isWorking))
                     .disabled(model.code.count != 6)
-                HStack {
-                    Button("Changer d'adresse") { model.changeEmail() }
-                    Spacer()
-                    Button("Renvoyer le code") { Task { await model.sendCode() } }
+                let change = Button("Changer d'adresse") { model.changeEmail() }
+                let resend = Button("Renvoyer le code") { Task { await model.sendCode() } }
+                ViewThatFits(in: .horizontal) {
+                    HStack { change; Spacer(); resend }
+                    VStack(alignment: .leading, spacing: 0) { change; resend }
                 }
                 .font(.subheadline)
                 .foregroundStyle(Color("Feet"))
-                .frame(minHeight: 44)
+                .buttonStyle(LinkButtonStyle())
             case .nickname:
                 Text("Choisis ton pseudo. Il s'affiche avec tes avis ; ton email reste privé.")
                 TextField("Pseudo", text: $model.nickname)

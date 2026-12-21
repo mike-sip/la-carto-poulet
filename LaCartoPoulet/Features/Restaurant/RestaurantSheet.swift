@@ -28,8 +28,7 @@ struct RestaurantSheet: View {
                     Button("Itinéraire", action: openDirections)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color("Feet"))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color("Feet"), lineWidth: 2))
+                        .buttonStyle(LinkButtonStyle(isOutlined: true))
                     if let error = favorites.toggleError, error.restaurantID == restaurant.id {
                         Text(error.message)
                             .font(.subheadline)
@@ -80,6 +79,7 @@ struct RestaurantSheet: View {
             HStack(alignment: .top, spacing: 8) {
                 Text(restaurant.name)
                     .font(.display(26, relativeTo: .title2))
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // bigger splits names mid-word
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 FavoriteButton(isOn: favorites.isFavorite(restaurant.id)) {
@@ -128,13 +128,13 @@ struct RestaurantSheet: View {
             HStack {
                 Text("Impossible de charger les avis").font(.subheadline)
                 Spacer()
-                Button("Réessayer") { Task { await load() } }.foregroundStyle(Color("Feet"))
+                Button("Réessayer") { Task { await load() } }.foregroundStyle(Color("Feet")).buttonStyle(LinkButtonStyle())
             }
             .padding(.vertical, 12)
         } else if let ratings, ratings.isEmpty {
             Text("Pas encore d'avis. Sois le premier !")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color("InkSoft"))
                 .padding(.vertical, 12)
         } else {
             let placeholders = (1...3).map { Rating(id: -$0, stars: 4, comment: "Les tenders sont croustillants, la sauce vaut le détour.", createdAt: .now, nickname: "Poulette", userID: UUID(), isMine: true) }
@@ -200,7 +200,7 @@ struct RatingRow: View {
             .padding(.top, 8)
             Text(rating.createdAt.formatted(Date.RelativeFormatStyle(presentation: .named, locale: Locale(identifier: "fr_FR"))))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color("InkSoft"))
             if let comment = rating.comment {
                 Text(comment).font(.subheadline)
             }
