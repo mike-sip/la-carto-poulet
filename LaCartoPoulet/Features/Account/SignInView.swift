@@ -4,7 +4,7 @@ import SwiftUI
 /// Sign in with Apple, or email → "Recevoir le code" → 6-digit code; then nickname the first time.
 struct SignInView: View {
     @Bindable var model: AccountViewModel
-    @FocusState private var focused: Bool
+    @FocusState private var focused: AccountViewModel.Step?  // per step: a shared Bool is reset by the field that leaves
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -14,7 +14,7 @@ struct SignInView: View {
                 Text("Connecte-toi pour donner ton avis, avec Apple ou avec un code reçu par email. Pas besoin de mot de passe.")
                 // Apple's own button: its text, VoiceOver label and look come from the system (HIG).
                 SignInWithAppleButton(.signIn, onRequest: model.prepareApple) { result in
-                    Task { await model.finishApple(result) }
+                    submit { await model.finishApple(result) }
                 }
                 .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
                 .id(colorScheme)  // the button keeps its first style otherwise
@@ -24,34 +24,34 @@ struct SignInView: View {
                     .font(.subheadline)
                     .foregroundStyle(Color("InkSoft"))
                     .frame(maxWidth: .infinity)
-                TextField("Adresse email", text: $model.email)
+                TextField("Adresse email", text: $model.email, prompt: .hint("Adresse email"))
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.send)
-                    .onSubmit { Task { await model.sendCode() } }
+                    .onSubmit { submit(model.sendCode) }
                     .modifier(FieldStyle())
-                    .focused($focused)
+                    .focused($focused, equals: .email)
                 errorText
-                Button("Recevoir le code") { Task { await model.sendCode() } }
+                Button("Recevoir le code") { submit(model.sendCode) }
                     .buttonStyle(PrimaryButtonStyle(isWorking: model.isWorking))
             case .code:
                 Text("Code envoyé à \(model.email). Il arrive en général en quelques secondes.")
-                TextField("Code à 6 chiffres", text: $model.code)
+                TextField("Code à 6 chiffres", text: $model.code, prompt: .hint("Code à 6 chiffres"))
                     .textContentType(.oneTimeCode)
                     .keyboardType(.numberPad)
                     .modifier(FieldStyle())
-                    .focused($focused)
+                    .focused($focused, equals: .code)
                     .onChange(of: model.code) {
-                        if model.code.count == 6 { Task { await model.verify() } }
+                        if model.code.count == 6 { submit(model.verify) }
                     }
                 errorText
-                Button("Me connecter") { Task { await model.verify() } }
+                Button("Me connecter") { submit(model.verify) }
                     .buttonStyle(PrimaryButtonStyle(isWorking: model.isWorking))
                     .disabled(model.code.count != 6)
                 let change = Button("Changer d'adresse") { model.changeEmail() }
-                let resend = Button("Renvoyer le code") { Task { await model.sendCode() } }
+                let resend = Button("Renvoyer le code") { submit(model.sendCode) }
                 ViewThatFits(in: .horizontal) {
                     HStack { change; Spacer(); resend }
                     VStack(alignment: .leading, spacing: 0) { change; resend }
@@ -61,15 +61,15 @@ struct SignInView: View {
                 .buttonStyle(LinkButtonStyle())
             case .nickname:
                 Text("Choisis ton pseudo. Il s'affiche avec tes avis ; ton email reste privé.")
-                TextField("Pseudo", text: $model.nickname)
+                TextField("Pseudo", text: $model.nickname, prompt: .hint("Pseudo"))
                     .textContentType(.nickname)
                     .autocorrectionDisabled()
                     .submitLabel(.done)
-                    .onSubmit { Task { await model.saveNickname() } }
+                    .onSubmit { submit(model.saveNickname) }
                     .modifier(FieldStyle())
-                    .focused($focused)
+                    .focused($focused, equals: .nickname)
                 errorText
-                Button("C'est parti") { Task { await model.saveNickname() } }
+                Button("C'est parti") { submit(model.saveNickname) }
                     .buttonStyle(PrimaryButtonStyle(isWorking: model.isWorking))
             case .signedIn:
                 EmptyView()
@@ -77,8 +77,14 @@ struct SignInView: View {
         }
         .foregroundStyle(Color("Ink"))
         .disabled(model.isWorking)
-        .onAppear { focused = true }
-        .onChange(of: model.step) { focused = true }
+        // A task, not onChange: it runs once the new field is on screen and enabled.
+        .task(id: "\(model.step) \(model.isWorking)") { focused = model.isWorking ? nil : model.step }
+    }
+
+    /// Closes the keyboard first: a field disabled or removed while focused leaves it over the next screen.
+    private func submit(_ work: @escaping () async -> Void) {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        Task { await work() }
     }
 
     @ViewBuilder private var errorText: some View {
@@ -88,6 +94,11 @@ struct SignInView: View {
                 .foregroundStyle(Color("Comb"))
         }
     }
+}
+
+extension Text {
+    /// Placeholder of a text field; the system grey is too pale to read.
+    static func hint(_ text: String) -> Text { Text(text).foregroundStyle(Color("InkSoft")) }
 }
 
 struct FieldStyle: ViewModifier {

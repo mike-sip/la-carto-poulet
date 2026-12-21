@@ -85,7 +85,7 @@ Errors: a short banner "Pas de connexion. Les poulets déjà affichés restent l
 | `Feet` "Pattes de Bresse" | `#2448C9` | `#7FA2FF` | links, secondary actions ("Itinéraire"), focused fields | 7.4:1 / 6.5:1 |
 | `Crispy` "Croustillant" | `#8A4B0F` | `#E2A04A` | filled drumsticks | 6.8:1 / 7.1:1 on background; 4.3:1 on yolk (icons need 3:1, the number beside them is `Ink`) |
 | `Ink` "Encre" | `#14213D` | `#FFFFFF` | text | 16.0:1 |
-| `InkSoft` "Encre claire" | `#5A6477` | `#B8BDC8` | secondary text (dates, hints, empty states) | 6.0:1 / 8.5:1 |
+| `InkSoft` "Encre claire" | `#5A6477` | `#B8BDC8` | secondary text (dates, hints, placeholders, empty states) | 6.0:1 / 8.5:1 |
 | `Feather` "Plume" | `#FFFFFF` | `#14213D` | background | — |
 
 Secondary text uses `InkSoft`: the system `.secondary` is only 3.2–3.4:1 on white. All text pairs pass WCAG AA (4.5:1). Tokens live in the asset catalog with light and dark variants.
