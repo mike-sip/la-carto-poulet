@@ -12,33 +12,34 @@ struct ReportSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                if isDone {
-                    Text("Merci, on s'en occupe !")
-                        .font(.display(26, relativeTo: .title2))
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Le commentaire disparaît dès que 3 personnes le signalent.")
-                    Button("Fermer") { dismiss() }.buttonStyle(PrimaryButtonStyle())
-                } else {
-                    Text("Pourquoi signaler l'avis de \(rating.nickname) ?").font(.headline)
-                    ForEach(ReportReason.allCases) { reason in
-                        Button(reason.label) { Task { await send(reason) } }
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(Color("Feet"))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color("Feet"), lineWidth: 2))
-                            .disabled(isWorking)
-                    }
-                    if let error {
-                        Label(error, systemImage: "exclamationmark.circle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(Color("Comb"))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if isDone {
+                        Text("Merci, on s'en occupe !")
+                            .font(.display(26, relativeTo: .title2))
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Le commentaire disparaît dès que 3 personnes le signalent.")
+                        Button("Fermer") { dismiss() }.buttonStyle(PrimaryButtonStyle())
+                    } else {
+                        Text("Pourquoi signaler l'avis de \(rating.nickname) ?").font(.headline)
+                        ForEach(ReportReason.allCases) { reason in
+                            Button(reason.label) { Task { await send(reason) } }
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(Color("Feet"))
+                                .buttonStyle(LinkButtonStyle(isOutlined: true))
+                                .disabled(isWorking)
+                        }
+                        if let error {
+                            Label(error, systemImage: "exclamationmark.circle.fill")
+                                .font(.subheadline)
+                                .foregroundStyle(Color("Comb"))
+                        }
                     }
                 }
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
             }
             .foregroundStyle(Color("Ink"))
-            .padding(16)
             .background(Color("Feather"))
             .navigationTitle("Signaler")
             .navigationBarTitleDisplayMode(.inline)

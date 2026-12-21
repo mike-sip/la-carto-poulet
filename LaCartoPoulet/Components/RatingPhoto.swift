@@ -8,8 +8,9 @@ struct RatingPhoto: View {
 
     var body: some View {
         image.resizable().scaledToFit()
+            .clipShape(RoundedRectangle(cornerRadius: 12))  // before the frame, which is wider than the photo
             .frame(maxWidth: .infinity, maxHeight: 240, alignment: .leading)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .accessibilityElement()
             .accessibilityLabel(label)
             .accessibilityAddTraits(.isImage)
     }
@@ -28,7 +29,7 @@ struct RatingPhotoView: View {
             case .failure:
                 Label("Photo indisponible", systemImage: "photo")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color("InkSoft"))
             default:
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: 120)

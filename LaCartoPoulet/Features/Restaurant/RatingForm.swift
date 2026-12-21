@@ -159,7 +159,7 @@ struct RatingForm: View {
                         let tooLong = model.comment.count > RatingFormModel.maxComment
                         Text("\(model.comment.count)/\(RatingFormModel.maxComment)")
                             .font(.footnote)
-                            .foregroundStyle(tooLong ? Color("Comb") : .secondary)
+                            .foregroundStyle(tooLong ? Color("Comb") : Color("InkSoft"))
                             .accessibilityLabel(tooLong ? "Commentaire trop long, 1000 caractères maximum"
                                                         : "\(model.comment.count) caractères sur 1000")
                     }
@@ -172,13 +172,14 @@ struct RatingForm: View {
                             .font(.subheadline)
                             .foregroundStyle(Color("Comb"))
                         if !model.isLoaded {
-                            Button("Réessayer") { Task { await model.load() } }.foregroundStyle(Color("Feet"))
+                            Button("Réessayer") { Task { await model.load() } }.foregroundStyle(Color("Feet")).buttonStyle(LinkButtonStyle())
                         }
                     }
                     if model.existing != nil {
                         Button("Supprimer mon avis", role: .destructive) { confirmsDelete = true }
                             .foregroundStyle(Color("Comb"))
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .buttonStyle(LinkButtonStyle())
+                            .frame(maxWidth: .infinity)
                             .disabled(model.isWorking)
                     }
                 }
@@ -233,7 +234,7 @@ struct RatingForm: View {
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // bigger splits "Croustillant" mid-word
                     .accessibilityHidden(true)  // already in the picker's value
             } else {
-                Text("Touche un pilon pour noter").font(.subheadline).foregroundStyle(.secondary)
+                Text("Touche un pilon pour noter").font(.subheadline).foregroundStyle(Color("InkSoft"))
             }
         }
         .frame(maxWidth: .infinity)
@@ -272,7 +273,7 @@ struct RatingForm: View {
         if model.hasPhoto {
             Button("Retirer la photo", systemImage: "trash", role: .destructive) { model.removePhoto() }
                 .foregroundStyle(Color("Comb"))
-                .frame(minHeight: 44)
+                .buttonStyle(LinkButtonStyle())
                 .disabled(model.isWorking || model.isPreparingPhoto)
         }
     }

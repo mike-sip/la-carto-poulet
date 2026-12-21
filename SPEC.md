@@ -85,9 +85,10 @@ Errors: a short banner "Pas de connexion. Les poulets déjà affichés restent l
 | `Feet` "Pattes de Bresse" | `#2448C9` | `#7FA2FF` | links, secondary actions ("Itinéraire"), focused fields | 7.4:1 / 6.5:1 |
 | `Crispy` "Croustillant" | `#8A4B0F` | `#E2A04A` | filled drumsticks | 6.8:1 / 7.1:1 on background; 4.3:1 on yolk (icons need 3:1, the number beside them is `Ink`) |
 | `Ink` "Encre" | `#14213D` | `#FFFFFF` | text | 16.0:1 |
+| `InkSoft` "Encre claire" | `#5A6477` | `#B8BDC8` | secondary text (dates, hints, empty states) | 6.0:1 / 8.5:1 |
 | `Feather` "Plume" | `#FFFFFF` | `#14213D` | background | — |
 
-Secondary text uses `.secondary` (system). All text pairs pass WCAG AA (4.5:1). Tokens live in the asset catalog with light and dark variants.
+Secondary text uses `InkSoft`: the system `.secondary` is only 3.2–3.4:1 on white. All text pairs pass WCAG AA (4.5:1). Tokens live in the asset catalog with light and dark variants.
 
 - **Type:** **Shrikhand** (Google Fonts, SIL OFL, bundled in the app with `OFL.txt`; source `design/fonts/`) for display only: restaurant names, screen titles, the big rating number, the verdict word. SF Pro (system) for everything else. Shrikhand uses `Font.custom("Shrikhand-Regular", size:, relativeTo:)` so it scales with Dynamic Type.
 - **Map markers:** the chicken pin (`logo-symbol.svg`). Clusters are **nests**: a basket with two eggs and the count in white on the basket.
@@ -119,7 +120,7 @@ Saving a rating updates the sheet right away (optimistic) and rolls back with th
 ### Layout and type scale
 - **Spacing:** 4-pt scale only: 4, 8, 12, 16, 24, 32. Screen margins 16. No other values.
 - **Corner radius:** iOS defaults (sheets, buttons with `.borderedProminent`); the one custom radius is the zoom pill (capsule).
-- **Type:** iOS text styles (Shrikhand scales relative to one): restaurant name and screen titles Shrikhand relative to `.title2`, section titles `.headline`, body `.body`, meta lines ("Fast food à Lyon 7e", date) `.subheadline` in `.secondary`. No fixed sizes.
+- **Type:** iOS text styles (Shrikhand scales relative to one): restaurant name and screen titles Shrikhand relative to `.title2`, section titles `.headline`, body `.body`, meta lines ("Fast food à Lyon 7e", date) `.subheadline` in `InkSoft`. No fixed sizes.
 - **Shadows and gradients:** none, except the system ones (sheets, map controls) and the floating brand pill.
 - **Supported sizes:** iPhone SE (4.7") to Pro Max, portrait only in v1, all Dynamic Type sizes up to AX5 (layouts switch to vertical stacks when needed).
 
