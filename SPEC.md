@@ -37,6 +37,8 @@ Chicken words (case- and accent-insensitive): `poulet`, `chicken`, `frango`, `po
 
 Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints the real count per rule and per area. Overseas France adds about 50 (dry run, Dec 2026: La Réunion 13, Guadeloupe 11, Guyane 6, Nouvelle-Calédonie 6, Martinique 5, Mayotte 5, Polynésie 2, Saint-Martin 1, Saint-Pierre-et-Miquelon 1, Saint-Barthélemy and Wallis-et-Futuna 0), for about 1,800 in all. Places missing from OpenStreetMap won't appear until someone suggests them in the app (v1.1) and the admin adds them to OpenStreetMap.
 
+**Practical information** (v1.2): opening hours, phone, website, takeaway and halal come from OpenStreetMap when known (Dec 2026: hours 48 %, phone 40 %, website 40 %, takeaway 46 %, halal 15 %). The import turns `opening_hours` into weekly intervals and drops anything but plain weekly hours: no hours beat wrong hours. Holidays are ignored. Cities come from the free French government geocoder (data.geopf.fr), because OSM has one for a quarter of the places only; the import sends it the restaurants' coordinates.
+
 ## Key decisions
 
 | Topic | Choice | Why |
@@ -62,10 +64,14 @@ Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints th
 ```
 Map (home) ──tap marker──▶ Restaurant sheet ──"Donner mon avis"──▶ Rating form
    │                          │    └─ signed out? ─▶ Sign-in sheet ─▶ back to Rating form
+   │                          ├─ tap a drumstick ─▶ Rating form with that rating
    │                          ├─ "Itinéraire" → opens Apple Maps directions
+   │                          ├─ "Partager" → picture + link (docs/resto.html → lacartopoulet://resto/<id>)
    │                          ├─ heart → add/remove favorite (signed out? ─▶ Sign-in sheet)
    │                          └─ "…" on a comment → Signaler / Bloquer
+   ├─ list icon ─▶ "Restos autour": what the map shows, by distance or rating ─▶ Restaurant sheet
    └─ person icon (top right) ─▶ Account (sign in/out, favorites, blocked users, OSM credit, delete account)
+                                    ├─ "Mon carnet du poulet": badges, city ranking, rated restaurants
                                     └─ tap a favorite ─▶ map flies to it + Restaurant sheet
 ```
 1. **Map:** full screen. Chicken-pin markers; they gather into nests when zoomed out, and below a zoom threshold a "Zoome pour voir les restos" pill replaces them. "Ma position" button. First launch: system location prompt with a French explanation; on refusal, the map opens on Paris.
@@ -167,7 +173,12 @@ SPEC.md                   → this file
 
 ```sql
 restaurants (id, osm_id unique, name, kind ('fast_food'|'restaurant'), address, city,
-             location geography(Point), brand, cuisine, updated_at)
+             location geography(Point), brand, cuisine, updated_at,
+             open_hours jsonb ([[start, end], …] minutes since Monday 00:00), timezone, phone, website, takeaway,
+             halal ('yes'|'only'))
+restaurant_info (view: one restaurant with everything its sheet shows)
+my_tastings (view: restaurants I rated)
+city_ranking(p_city) (function: top 10 by number of rated restaurants, plus me; signed-in users only)
 ratings     (id, restaurant_id → restaurants, user_id → auth.users, stars 1..5, comment ≤ 1000 chars,
              hidden bool default false, photo_path (in the user's own folder), created_at, updated_at,
              unique(restaurant_id, user_id))

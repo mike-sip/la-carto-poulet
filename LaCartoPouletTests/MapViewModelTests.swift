@@ -19,6 +19,8 @@ private final class FakeRepository: RestaurantRepository, @unchecked Sendable {
         return try result.get()
     }
 
+    func restaurant(id: Int) async throws -> Restaurant? { try result.get().first { $0.id == id } }
+
     func suggest(name: String, address: String, note: String?) async throws {}
 }
 
@@ -134,6 +136,8 @@ struct MapViewModelTests {
         #expect(model.shown.map(\.id) == [1, 2, 3])
         model.filter = .fastFood
         #expect(model.shown.map(\.id) == [1, 2])
+        model.filter = .open
+        #expect(model.shown.isEmpty)  // unknown hours
         model.filter = .restaurant
         #expect(model.shown.map(\.id) == [3])
         model.filter = .topRated

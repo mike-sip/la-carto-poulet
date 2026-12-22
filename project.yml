@@ -29,10 +29,13 @@ targets:
       path: LaCartoPoulet/Info.plist
       properties:
         CFBundleDisplayName: "La Carto'Poulet"
-        CFBundleShortVersionString: "1.1.1"
-        CFBundleVersion: "3"  # +1 on every App Store Connect upload
+        CFBundleShortVersionString: "1.2"
+        CFBundleVersion: "4"  # +1 on every App Store Connect upload
         CFBundleDevelopmentRegion: fr
         UILaunchScreen: {}
+        CFBundleURLTypes:  # lacartopoulet://resto/123, opened by docs/resto.html
+          - CFBundleURLName: fr.lacartopoulet.app
+            CFBundleURLSchemes: [lacartopoulet]
         ITSAppUsesNonExemptEncryption: false  # HTTPS only, so no export compliance question on each upload
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIAppFonts: [Shrikhand-Regular.ttf]

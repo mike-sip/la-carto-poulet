@@ -10,12 +10,13 @@ final class MapViewModel {
     var filter = Filter.all
 
     enum Filter: String, CaseIterable, Identifiable {
-        case all = "Tous", fastFood = "Fast food", restaurant = "Restaurant", topRated = "4+ pilons"
+        case all = "Tous", open = "Ouvert", fastFood = "Fast food", restaurant = "Restaurant", topRated = "4+ pilons"
         var id: Self { self }
 
         func matches(_ restaurant: Restaurant) -> Bool {
             switch self {
             case .all: true
+            case .open: restaurant.hours?.isOpen(at: .now) ?? false  // unknown hours don't count as open
             case .fastFood: restaurant.kind == "fast_food"
             case .restaurant: restaurant.kind == "restaurant"
             case .topRated: (restaurant.avgStars ?? 0) >= 4
