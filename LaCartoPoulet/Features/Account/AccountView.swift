@@ -15,8 +15,8 @@ struct AccountView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if model.isSignedIn {
-                        LabeledContent("Pseudo", value: model.nickname)
-                        LabeledContent("Email", value: model.email)
+                        LabeledContent("Pseudo") { Text(model.nickname).foregroundStyle(Color("InkSoft")) }
+                        LabeledContent("Email") { Text(model.email).foregroundStyle(Color("InkSoft")) }
                         Text("Ton email n'est jamais montré aux autres.")
                             .font(.footnote)
                             .foregroundStyle(Color("InkSoft"))
@@ -41,7 +41,6 @@ struct AccountView: View {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 4) { Text("Données"); OSMCredit() }
                         VStack(alignment: .leading, spacing: 4) { Text("Données"); OSMCredit() }
-                            .multilineTextAlignment(.leading)
                     }
                     .font(.footnote)
                     .padding(.top, 16)

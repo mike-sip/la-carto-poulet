@@ -166,7 +166,7 @@ struct MapView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(Color("Feet"))
                 .accessibilityHidden(true)
-            TextField("Ville ou resto", text: $query)
+            TextField("Ville ou resto", text: $query, prompt: .hint("Ville ou resto"))
                 .focused($searching)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -333,8 +333,10 @@ struct MapView: View {
 /// Restaurant data comes from OpenStreetMap (ODbL): the credit must stay visible.
 struct OSMCredit: View {
     var body: some View {
-        Link("© OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
-            .foregroundStyle(Color("Feet"))
+        Link(destination: URL(string: "https://www.openstreetmap.org/copyright")!) {
+            Text("© OpenStreetMap contributors").multilineTextAlignment(.leading)  // set outside, the link ignores it
+        }
+        .foregroundStyle(Color("Feet"))
     }
 }
 

@@ -152,7 +152,7 @@ struct RatingForm: View {
                     }
                     picker
                     VStack(alignment: .trailing, spacing: 4) {
-                        TextField("Ton commentaire (facultatif)", text: $model.comment, axis: .vertical)
+                        TextField("Ton commentaire (facultatif)", text: $model.comment, prompt: .hint("Ton commentaire (facultatif)"), axis: .vertical)
                             .lineLimit(4...10)
                             .padding(.vertical, 12)
                             .modifier(FieldStyle())
@@ -176,7 +176,9 @@ struct RatingForm: View {
                         }
                     }
                     if model.existing != nil {
-                        Button("Supprimer mon avis", role: .destructive) { confirmsDelete = true }
+                        Button(role: .destructive) { confirmsDelete = true } label: {
+                            Text("Supprimer mon avis").multilineTextAlignment(.center)
+                        }
                             .foregroundStyle(Color("Comb"))
                             .buttonStyle(LinkButtonStyle())
                             .frame(maxWidth: .infinity)
