@@ -3,6 +3,8 @@ import Supabase
 
 protocol RestaurantRepository: Sendable {
     func restaurants(in region: MKCoordinateRegion) async throws -> [Restaurant]
+    /// Everything the sheet shows; nil when the place is gone from the map.
+    func restaurant(id: Int) async throws -> Restaurant?
     /// Name contains the query, ignoring case and accents; at most 20.
     func search(_ query: String) async throws -> [Restaurant]
     /// Sends a missing restaurant to the admin. Signed-in users only.
@@ -18,6 +20,11 @@ struct SupabaseRestaurantRepository: RestaurantRepository {
             "min_lng": center.longitude - span.longitudeDelta / 2,
             "max_lng": center.longitude + span.longitudeDelta / 2,
         ]).execute().value
+    }
+
+    func restaurant(id: Int) async throws -> Restaurant? {
+        let rows: [Restaurant] = try await supabase.from("restaurant_info").select().eq("id", value: id).execute().value
+        return rows.first
     }
 
     func search(_ query: String) async throws -> [Restaurant] {

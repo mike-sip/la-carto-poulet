@@ -5,6 +5,7 @@ import SwiftUI
 struct RestaurantSheet: View {
     let restaurant: Restaurant
     var repository: RatingRepository = SupabaseRatingRepository()
+    var restaurants: RestaurantRepository = SupabaseRestaurantRepository()
     /// Called after I publish my rating, so the map can make the marker hop.
     var onPublished: () -> Void = {}
 
@@ -13,22 +14,41 @@ struct RestaurantSheet: View {
     @State private var ratings: [Rating]?
     @State private var stats: RatingStats?
     @State private var failed = false
-    @State private var showsForm = false
+    @State private var form: FormRequest?
+    /// Hours, phone and so on. Search results and favorites come without them.
+    @State private var details: Restaurant?
     @State private var signsIn = false
     @State private var reporting: Rating?
     @State private var blocking: Rating?
+
+    /// The rating form to open, with the drumstick tapped on this sheet (0 for the button).
+    private struct FormRequest: Identifiable {
+        let id = UUID()
+        let stars: Int
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 VStack(spacing: 8) {
-                    Button("Donner mon avis") { showsForm = true }
+                    let mine = ratings?.first(where: \.isMine)
+                    VStack(spacing: 4) {
+                        Text(mine == nil ? "Tu l'as goûté ? Touche un pilon" : "Ta note")
+                            .font(.subheadline)
+                            .foregroundStyle(Color("InkSoft"))
+                        TappableDrumsticks(value: mine?.stars ?? 0) { form = FormRequest(stars: $0) }
+                    }
+                    .accessibilityHidden(true)  // the button below does the same
+                    Button(mine == nil ? "Donner mon avis" : "Modifier mon avis") { form = FormRequest(stars: 0) }
                         .buttonStyle(PrimaryButtonStyle())
-                    Button("Itinéraire", action: openDirections)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Color("Feet"))
-                        .buttonStyle(LinkButtonStyle(isOutlined: true))
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { directionsButton; shareButton }
+                        VStack(spacing: 8) { directionsButton; shareButton }
+                    }
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color("Feet"))
+                    .buttonStyle(LinkButtonStyle(isOutlined: true))
                     if let error = favorites.toggleError, error.restaurantID == restaurant.id {
                         Text(error.message)
                             .font(.subheadline)
@@ -37,16 +57,19 @@ struct RestaurantSheet: View {
                     }
                 }
                 .padding(16)
+                PracticalInfo(restaurant: details ?? restaurant).padding(.horizontal, 16)
                 list.padding(.horizontal, 16)
             }
         }
         .background(Color("Feather"))
         .task { await load() }
-        .sheet(isPresented: $showsForm) {
+        .task { details = try? await restaurants.restaurant(id: restaurant.id) }
+        .sheet(item: $form) { request in
             // Signed out, the same sheet signs in first, then turns into the form.
             if account.isSignedIn {
                 RatingForm(restaurant: restaurant,
-                           model: RatingFormModel(restaurantID: restaurant.id, repository: repository)) { published in
+                           model: RatingFormModel(restaurantID: restaurant.id, repository: repository,
+                                                  stars: request.stars)) { published in
                     if published { onPublished() }
                     Task { await load() }
                 }
@@ -72,6 +95,14 @@ struct RestaurantSheet: View {
         }
         // "is_mine" depends on who is signed in.
         .onChange(of: account.isSignedIn) { Task { await load() } }
+    }
+
+    private var directionsButton: some View { Button("Itinéraire", action: openDirections) }
+
+    private var shareButton: some View {
+        let card = RestaurantCard(restaurant: restaurant, stats: stats)
+        return ShareLink(item: card, message: Text(card.message),
+                         preview: SharePreview(restaurant.name, image: Image("chicken-pin"))) { Text("Partager") }
     }
 
     private var header: some View {

@@ -4,7 +4,7 @@ title: La Carto'Poulet
 
 # La Carto'Poulet
 
-La carte des restos poulet de France métropolitaine, avec des notes en pilons et des commentaires. App iPhone.
+La carte des restos poulet de France, outre-mer compris, avec des notes en pilons et des commentaires. App iPhone.
 
 ## Assistance
 

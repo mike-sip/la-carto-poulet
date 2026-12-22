@@ -4,7 +4,7 @@ title: Confidentialité – La Carto'Poulet
 
 # Politique de confidentialité
 
-*Dernière mise à jour : 20 décembre 2026*
+*Dernière mise à jour : 22 décembre 2026*
 
 La Carto'Poulet est une app iPhone qui montre les restos poulet de France, outre-mer compris, et permet de les noter. Elle est éditée par Mike SIP, à titre personnel. Cette page explique quelles données l'app utilise, et pourquoi.
 
@@ -28,7 +28,7 @@ Pour noter un resto, tu crées un compte. On enregistre alors :
 |---|---|---|
 | Ton adresse email (si tu te connectes avec Apple : celle qu'Apple nous transmet, éventuellement une adresse relais qui masque la vraie) | T'envoyer le code de connexion, ou te reconnaître quand tu te connectes avec Apple | Personne d'autre que toi |
 | Un jeton Apple (si tu te connectes avec Apple) | Révoquer l'accès de l'app à ton identifiant Apple quand tu supprimes ton compte | Personne |
-| Ton pseudo | L'afficher à côté de tes avis | Tous les utilisateurs |
+| Ton pseudo | L'afficher à côté de tes avis, et dans le classement par ville avec ton nombre de restos notés | Tous les utilisateurs |
 | Tes avis (note et commentaire) | Les afficher sur la fiche du resto | Tous les utilisateurs |
 | La photo jointe à un avis (redimensionnée, sans position GPS) | L'afficher sous ton commentaire | Tous les utilisateurs |
 | Tes signalements | Masquer les commentaires signalés 3 fois et les faire vérifier | L'administrateur |

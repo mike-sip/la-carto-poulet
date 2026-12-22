@@ -3,8 +3,8 @@ import SwiftUI
 /// "Mon compte": the sign-in steps when signed out, nickname, email, favorites and sign-out when signed in.
 struct AccountView: View {
     @Bindable var model: AccountViewModel
-    /// Opens a favorite on the map. Nil where there is no map behind (sign-in from a restaurant sheet).
-    var onOpenFavorite: ((Restaurant) -> Void)?
+    /// Opens a favorite or a rated restaurant on the map. Nil where there is no map behind (sign-in from a restaurant sheet).
+    var onOpenRestaurant: ((Restaurant) -> Void)?
     @Environment(FavoritesViewModel.self) private var favorites
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsDelete = false
@@ -21,6 +21,9 @@ struct AccountView: View {
                             .font(.footnote)
                             .foregroundStyle(Color("InkSoft"))
                         Button("Suggérer un resto manquant") { suggests = true }
+                            .foregroundStyle(Color("Feet"))
+                            .buttonStyle(LinkButtonStyle())
+                        NavigationLink("Mon carnet du poulet") { CarnetView(onOpen: onOpenRestaurant) }
                             .foregroundStyle(Color("Feet"))
                             .buttonStyle(LinkButtonStyle())
                         favoriteList
@@ -88,7 +91,7 @@ struct AccountView: View {
                 }
             }
             ForEach(favorites.favorites) { restaurant in
-                Button { onOpenFavorite?(restaurant) } label: {
+                Button { onOpenRestaurant?(restaurant) } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(restaurant.name).font(.body.weight(.semibold)).foregroundStyle(Color("Ink"))
@@ -97,15 +100,15 @@ struct AccountView: View {
                             }
                         }
                         Spacer(minLength: 0)
-                        if onOpenFavorite != nil {
+                        if onOpenRestaurant != nil {
                             Image(systemName: "map").foregroundStyle(Color("Feet")).accessibilityHidden(true)
                         }
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
-                .disabled(onOpenFavorite == nil)
-                .accessibilityHint(onOpenFavorite == nil ? "" : "Ouvre ce resto sur la carte")
+                .disabled(onOpenRestaurant == nil)
+                .accessibilityHint(onOpenRestaurant == nil ? "" : "Ouvre ce resto sur la carte")
             }
         }
         .padding(.top, 8)

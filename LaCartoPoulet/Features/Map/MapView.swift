@@ -15,8 +15,12 @@ struct MapView: View {
     @State private var loadTask: Task<Void, Never>?
     @State private var selected: Restaurant?
     @State private var showsAccount = false
-    /// A favorite picked in Mon compte; shown once that sheet is gone, since two sheets can't overlap.
-    @State private var favoriteToShow: Restaurant?
+    @State private var showsList = false
+    /// Picked in another sheet or a shared link; shown once that sheet is gone, since two sheets can't overlap.
+    @State private var toShow: Restaurant?
+    /// The app opened on a shared link: the first position fix must not pull the map away.
+    @State private var openedLink = false
+    @State private var linkFailed = false
     @State private var query = ""
     /// The name to prefill when suggesting a missing restaurant; nil when the sheet is closed.
     @State private var suggestedName: String?
@@ -68,15 +72,10 @@ struct MapView: View {
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
                     searchField
-                    Button { showsAccount = true } label: {
-                        Image(systemName: account.isSignedIn ? "person.fill" : "person")
-                            .font(.title3)
-                            .foregroundStyle(Color("Ink"))
-                            .frame(width: 44, height: 44)
-                            .background(Color("Feather"), in: Circle())
-                            .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                    if !model.isTooFar {
+                        roundButton("Liste des restos", icon: "list.bullet") { showsList = true }
                     }
-                    .accessibilityLabel("Mon compte")
+                    roundButton("Mon compte", icon: account.isSignedIn ? "person.fill" : "person") { showsAccount = true }
                 }
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // bigger hides the map and overflows the circle
                 if searching && query.trimmingCharacters(in: .whitespaces).count >= 2 {
@@ -92,16 +91,36 @@ struct MapView: View {
             guard !Task.isCancelled else { return }
             await model.search(query)
         }
-        .sheet(isPresented: $showsAccount, onDismiss: {
-            if let favoriteToShow { show(favoriteToShow) }
-            favoriteToShow = nil
-        }) {
-            AccountView(model: account) { restaurant in
-                favoriteToShow = restaurant
-                showsAccount = false
+        .sheet(isPresented: $showsAccount, onDismiss: showPicked) {
+            AccountView(model: account, onOpenRestaurant: pick)
+        }
+        .sheet(isPresented: $showsList, onDismiss: showPicked) {
+            RestaurantList(restaurants: model.shown,
+                           origin: locationManager.location ?? visibleRegion.map {
+                               CLLocation(latitude: $0.center.latitude, longitude: $0.center.longitude)
+                           }, onOpen: pick)
+        }
+        .onOpenURL { url in
+            guard let id = Restaurant.id(fromLink: url) else { return }
+            openedLink = true
+            Task {
+                guard let restaurant = try? await SupabaseRestaurantRepository().restaurant(id: id) else {
+                    // The map can't show an alert under a sheet: close it and wait for the animation.
+                    closeSheets()
+                    selected = nil
+                    try? await Task.sleep(for: .seconds(0.7))
+                    linkFailed = true
+                    return
+                }
+                pick(restaurant)
             }
         }
-        .sheet(isPresented: Binding { suggestedName != nil } set: { if !$0 { suggestedName = nil } }) {
+        .alert("Impossible d'ouvrir ce resto", isPresented: $linkFailed) {
+            Button("OK") {}
+        } message: {
+            Text("Vérifie ta connexion. Il a peut-être aussi disparu de la carte.")
+        }
+        .sheet(isPresented: Binding { suggestedName != nil } set: { if !$0 { suggestedName = nil } }, onDismiss: showPicked) {
             SuggestSheet(account: account, name: suggestedName ?? "")
         }
         .onMapCameraChange(frequency: .onEnd) { context in
@@ -153,6 +172,7 @@ struct MapView: View {
             // .userLocation(fallback:) stays on the fallback when the first fix arrives after launch.
             do {
                 for try await update in CLLocationUpdate.liveUpdates() {
+                    if openedLink { break }
                     guard let location = update.location else { continue }
                     position = .region(MKCoordinateRegion(center: location.coordinate, span: MapView.paris.span))
                     break
@@ -258,9 +278,7 @@ struct MapView: View {
         guard let center = visibleRegion?.center else { return restaurant.city }
         let meters = CLLocation(latitude: center.latitude, longitude: center.longitude)
             .distance(from: CLLocation(latitude: restaurant.lat, longitude: restaurant.lng))
-        let distance = "à " + Measurement(value: meters, unit: UnitLength.meters)
-            .formatted(.measurement(width: .abbreviated, usage: .road))
-        return [restaurant.city, distance].compactMap { $0 }.joined(separator: ", ")
+        return [restaurant.city, RestaurantList.distance(meters)].compactMap { $0 }.joined(separator: ", ")
     }
 
     private func resultRow(_ title: String, detail: String?, @ViewBuilder icon: () -> some View,
@@ -279,6 +297,36 @@ struct MapView: View {
             .padding(.vertical, 10)
             .contentShape(Rectangle())
         }
+    }
+
+    /// Closes whatever sheet is open, then shows the restaurant.
+    private func pick(_ restaurant: Restaurant) {
+        guard showsAccount || showsList || suggestedName != nil else { return show(restaurant) }
+        toShow = restaurant
+        closeSheets()
+    }
+
+    private func closeSheets() {
+        showsAccount = false
+        showsList = false
+        suggestedName = nil
+    }
+
+    private func showPicked() {
+        if let toShow { show(toShow) }
+        toShow = nil
+    }
+
+    private func roundButton(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundStyle(Color("Ink"))
+                .frame(width: 44, height: 44)
+                .background(Color("Feather"), in: Circle())
+                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+        }
+        .accessibilityLabel(label)
     }
 
     /// Flies to the restaurant and opens its sheet.

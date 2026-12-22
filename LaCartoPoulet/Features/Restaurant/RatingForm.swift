@@ -26,7 +26,9 @@ import SwiftUI
     private let restaurantID: Int
     private let repository: RatingRepository
 
-    init(restaurantID: Int, repository: RatingRepository) {
+    /// `stars` is the drumstick tapped on the restaurant sheet; it wins over my previous rating.
+    init(restaurantID: Int, repository: RatingRepository, stars: Int = 0) {
+        self.stars = stars
         self.restaurantID = restaurantID
         self.repository = repository
     }
@@ -43,7 +45,7 @@ import SwiftUI
         await run {
             existing = try await repository.myRating(for: restaurantID)
             if let existing {
-                stars = existing.stars
+                if stars == 0 { stars = existing.stars }
                 comment = existing.comment ?? ""
                 photoPath = existing.photoPath
             }
@@ -210,14 +212,7 @@ struct RatingForm: View {
     /// Five tappable drumsticks, read by VoiceOver as one adjustable control.
     private var picker: some View {
         VStack(spacing: 8) {
-            DrumstickRating(value: Double(model.stars), size: 44)
-                .overlay {
-                    HStack(spacing: 0) {
-                        ForEach(1...5, id: \.self) { value in
-                            Color.clear.contentShape(Rectangle()).onTapGesture { model.stars = value }
-                        }
-                    }
-                }
+            TappableDrumsticks(value: model.stars) { model.stars = $0 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Note")
                 .accessibilityValue(model.word.map { "\(model.stars) sur 5, \($0)" } ?? "Aucune note")

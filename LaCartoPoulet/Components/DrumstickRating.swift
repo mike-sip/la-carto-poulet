@@ -43,6 +43,23 @@ struct DrumstickRating: View {
     }
 }
 
+/// Five big drumsticks to rate with one tap. The caller gives VoiceOver its own control.
+struct TappableDrumsticks: View {
+    let value: Int
+    let onTap: (Int) -> Void
+
+    var body: some View {
+        DrumstickRating(value: Double(value), size: 44)
+            .overlay {
+                HStack(spacing: 0) {
+                    ForEach(1...5, id: \.self) { value in
+                        Color.clear.contentShape(Rectangle()).onTapGesture { onTap(value) }
+                    }
+                }
+            }
+    }
+}
+
 #Preview {
     VStack(alignment: .leading) {
         DrumstickRating(value: 4.3, size: 32)
