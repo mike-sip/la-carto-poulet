@@ -38,7 +38,7 @@ struct SuggestSheet: View {
                         TextField("Adresse (rue et ville)", text: $address, prompt: .hint("Adresse (rue et ville)"))
                             .textContentType(.fullStreetAddress)
                             .modifier(FieldStyle())
-                        TextField("Ce qu'on y mange (facultatif)", text: $note, prompt: .hint("Ce qu'on y mange (facultatif)"), axis: .vertical)
+                        TextField("Plats (facultatif)", text: $note, prompt: .hint("Plats (facultatif)"), axis: .vertical)
                             .lineLimit(3...6)
                             .padding(.vertical, 12)
                             .modifier(FieldStyle())
