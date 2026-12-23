@@ -20,6 +20,7 @@ struct MapView: View {
     @State private var toShow: Restaurant?
     /// The app opened on a shared link: the first position fix must not pull the map away.
     @State private var openedLink = false
+    @State private var centeredOnMe = false
     @State private var linkFailed = false
     @State private var query = ""
     /// The name to prefill when suggesting a missing restaurant; nil when the sheet is closed.
@@ -110,8 +111,11 @@ struct MapView: View {
                     selected = nil
                     try? await Task.sleep(for: .seconds(0.7))
                     linkFailed = true
+                    openedLink = false
+                    await centerOnMe()
                     return
                 }
+                centeredOnMe = true  // the link decides where the map is, a later dead link must not move it
                 pick(restaurant)
             }
         }
@@ -169,16 +173,23 @@ struct MapView: View {
             if locationManager.authorizationStatus == .notDetermined {
                 locationManager.requestWhenInUseAuthorization()
             }
-            // .userLocation(fallback:) stays on the fallback when the first fix arrives after launch.
-            do {
-                for try await update in CLLocationUpdate.liveUpdates() {
-                    if openedLink { break }
-                    guard let location = update.location else { continue }
-                    position = .region(MKCoordinateRegion(center: location.coordinate, span: MapView.paris.span))
-                    break
-                }
-            } catch {}
+            await centerOnMe()
         }
+    }
+
+    /// Moves the map to the first position fix, once.
+    private func centerOnMe() async {
+        guard !centeredOnMe else { return }
+        // .userLocation(fallback:) stays on the fallback when the first fix arrives after launch.
+        do {
+            for try await update in CLLocationUpdate.liveUpdates() {
+                if openedLink || centeredOnMe { break }
+                guard let location = update.location else { continue }
+                centeredOnMe = true
+                position = .region(MKCoordinateRegion(center: location.coordinate, span: MapView.paris.span))
+                break
+            }
+        } catch {}
     }
 
     private var searchField: some View {
