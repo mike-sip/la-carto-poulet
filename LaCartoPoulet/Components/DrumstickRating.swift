@@ -6,6 +6,8 @@ struct DrumstickRating: View {
     var size: CGFloat = 20
     var color = Color("Crispy")
     var emptyColor = Color("Bone")
+    /// Takes a bite out of the filled drumsticks.
+    var isBitten = false
     @ScaledMetric private var scale = 1.0
 
     /// 4.3 → 4.5, 4.2 → 4.
@@ -29,6 +31,9 @@ struct DrumstickRating: View {
                             Rectangle().frame(width: scaledSize * fill)
                         }
                     }
+                    .mask {
+                        Rectangle().overlay { if isBitten && fill == 1 { bite.blendMode(.destinationOut) } }.compositingGroup()
+                    }
             }
         }
         .accessibilityElement()
@@ -38,6 +43,13 @@ struct DrumstickRating: View {
     /// Grows with Dynamic Type, capped so five sticks still fit one line at the largest size.
     private var scaledSize: CGFloat { size * min(scale, 1.5) }
 
+    private var bite: some View {
+        ZStack {
+            Circle().frame(width: scaledSize * 0.24).position(x: scaledSize * 0.86, y: scaledSize * 0.23)
+            Circle().frame(width: scaledSize * 0.2).position(x: scaledSize * 0.71, y: scaledSize * 0.11)
+        }
+    }
+
     private func stick(_ color: Color) -> some View {
         Image("drumstick").resizable().frame(width: scaledSize, height: scaledSize).foregroundStyle(color)
     }
@@ -46,10 +58,11 @@ struct DrumstickRating: View {
 /// Five big drumsticks to rate with one tap. The caller gives VoiceOver its own control.
 struct TappableDrumsticks: View {
     let value: Int
+    var isBitten = false
     let onTap: (Int) -> Void
 
     var body: some View {
-        DrumstickRating(value: Double(value), size: 44)
+        DrumstickRating(value: Double(value), size: 44, isBitten: isBitten)
             .overlay {
                 HStack(spacing: 0) {
                     ForEach(1...5, id: \.self) { value in

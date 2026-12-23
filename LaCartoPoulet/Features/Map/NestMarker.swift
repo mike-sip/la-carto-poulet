@@ -3,9 +3,10 @@ import SwiftUI
 /// Cluster marker: a basket with two eggs and the count in white on the basket.
 struct NestMarker: View {
     let count: Int
+    var isHatched = false
 
     var body: some View {
-        Image("nest")
+        Image(isHatched ? "nest-hatched" : "nest")
             .resizable()
             .frame(width: 64, height: 44)
             .overlay {

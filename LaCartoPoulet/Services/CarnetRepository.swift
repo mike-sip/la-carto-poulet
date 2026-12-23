@@ -5,19 +5,23 @@ import Supabase
 struct Tasting: Decodable, Identifiable, Equatable {
     let restaurant: Restaurant
     let stars: Int
+    let date: Date?
     var id: Int { restaurant.id }
 
-    enum CodingKeys: String, CodingKey { case stars }
+    enum CodingKeys: String, CodingKey { case stars, date = "created_at" }
 
-    init(restaurant: Restaurant, stars: Int) {
+    init(restaurant: Restaurant, stars: Int, date: Date? = nil) {
         self.restaurant = restaurant
         self.stars = stars
+        self.date = date
     }
 
     /// The row is flat: the restaurant's own columns plus my drumsticks.
     init(from decoder: Decoder) throws {
         restaurant = try Restaurant(from: decoder)
-        stars = try decoder.container(keyedBy: CodingKeys.self).decode(Int.self, forKey: .stars)
+        let row = try decoder.container(keyedBy: CodingKeys.self)
+        stars = try row.decode(Int.self, forKey: .stars)
+        date = try row.decodeIfPresent(Date.self, forKey: .date)
     }
 }
 

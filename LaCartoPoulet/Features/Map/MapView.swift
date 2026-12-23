@@ -28,6 +28,9 @@ struct MapView: View {
     @FocusState private var searching: Bool
     /// Hops per restaurant id; bumping one makes that marker hop twice.
     @State private var hops: [Int: Int] = [:]
+    /// The nest being opened, and the restaurants about to jump out of it.
+    @State private var openNest: String?
+    @State private var hatching: Set<Int> = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AccountViewModel.self) private var account
 
@@ -38,28 +41,16 @@ struct MapView: View {
                 ForEach(MapViewModel.clusters(model.shown, in: visibleRegion)) { cluster in
                     if cluster.restaurants.count == 1 {
                         Annotation(cluster.restaurants[0].name, coordinate: cluster.coordinate, anchor: .bottom) {
-                            Image("chicken-pin")
-                                .resizable()
-                                .frame(width: 56, height: 56)
-                                .accessibilityLabel(cluster.restaurants[0].name)
-                                .accessibilityAddTraits(.isButton)
-                                .onTapGesture { selected = cluster.restaurants[0] }
-                                .keyframeAnimator(initialValue: 0.0, trigger: hops[cluster.restaurants[0].id, default: 0]) { pin, lift in
-                                    pin.offset(y: lift)
-                                } keyframes: { _ in
-                                    KeyframeTrack {
-                                        SpringKeyframe(-18, duration: 0.2)
-                                        SpringKeyframe(0, duration: 0.25)
-                                        SpringKeyframe(-18, duration: 0.2)
-                                        SpringKeyframe(0, duration: 0.25)
-                                    }
-                                }
+                            let restaurant = cluster.restaurants[0]
+                            ChickenMarker(restaurant: restaurant, hops: hops[restaurant.id, default: 0],
+                                          hatches: hatching.contains(restaurant.id))
+                                .onTapGesture { selected = restaurant }
                         }
                         .annotationTitles(.hidden)
                     } else {
                         Annotation("", coordinate: cluster.coordinate) {
-                            NestMarker(count: cluster.restaurants.count)
-                                .onTapGesture { zoom(into: cluster, from: visibleRegion) }
+                            NestMarker(count: cluster.restaurants.count, isHatched: openNest == cluster.id)
+                                .onTapGesture { hatch(cluster, from: visibleRegion) }
                         }
                         .annotationTitles(.hidden)
                     }
@@ -382,9 +373,23 @@ struct MapView: View {
         }
     }
 
+    /// The eggs crack, then the map zooms and the chickens jump out. Just the zoom with Reduce Motion.
+    private func hatch(_ cluster: MapViewModel.Cluster, from region: MKCoordinateRegion) {
+        guard !reduceMotion else { return zoom(into: cluster, from: region) }
+        guard openNest == nil else { return }
+        openNest = cluster.id
+        hatching = Set(cluster.restaurants.map(\.id))
+        Task {
+            try? await Task.sleep(for: .seconds(0.25))
+            zoom(into: cluster, from: region)
+            try? await Task.sleep(for: .seconds(1.5))  // the zoom, then the jump
+            openNest = nil
+            hatching = []
+        }
+    }
+
     private func zoom(into cluster: MapViewModel.Cluster, from region: MKCoordinateRegion) {
-        let span = MKCoordinateSpan(latitudeDelta: region.span.latitudeDelta / 3,
-                                    longitudeDelta: region.span.longitudeDelta / 3)
+        let span = MapViewModel.span(opening: cluster, from: region.span)
         withAnimation { position = .region(MKCoordinateRegion(center: cluster.coordinate, span: span)) }
     }
 }

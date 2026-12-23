@@ -10,6 +10,8 @@ struct Restaurant: Decodable, Identifiable, Equatable {
     let lng: Double
     /// Only the map query sends it; nil when nobody rated the place.
     var avgStars: Double?
+    /// Only the map query sends it.
+    var ratingCount: Int?
     /// Weekly [start, end] minutes, see `OpeningHours`. The map and the sheet's own query send them.
     var openHours: [[Int]]?
     var timezone: String?
@@ -26,11 +28,21 @@ struct Restaurant: Decodable, Identifiable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, kind, address, city, lat, lng, timezone, phone, website, takeaway, halal
-        case avgStars = "avg_stars"
+        case avgStars = "avg_stars", ratingCount = "rating_count"
         case openHours = "open_hours"
     }
 
     var hours: OpeningHours? { OpeningHours(openHours, timeZone: timezone) }
+
+    /// How the chicken looks on the map.
+    enum Mood: Equatable { case awake, asleep, crowned }
+
+    /// Asleep when closed, crowned from 4 drumsticks with at least 3 ratings, so one fan isn't enough.
+    /// Unknown hours leave it awake.
+    func mood(at date: Date) -> Mood {
+        if let hours, !hours.isOpen(at: date) { return .asleep }
+        return (avgStars ?? 0) >= 4 && (ratingCount ?? 0) >= 3 ? .crowned : .awake
+    }
 
     /// "+33 4 72 71 76 47" → tel:+33472717647.
     var phoneURL: URL? {
