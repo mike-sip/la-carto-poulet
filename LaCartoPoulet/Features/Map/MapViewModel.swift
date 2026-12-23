@@ -118,6 +118,16 @@ final class MapViewModel {
         let restaurants: [Restaurant]
     }
 
+    /// Zooms at least 3 times, and enough for the nest's restaurants to land in different cells.
+    static func span(opening cluster: Cluster, from span: MKCoordinateSpan) -> MKCoordinateSpan {
+        func delta(_ values: [Double], _ current: Double) -> Double {
+            let spread = (values.max() ?? 0) - (values.min() ?? 0)
+            return min(current / 3, max(spread * 2.5, 0.0001))  // never 0: two places can share a point
+        }
+        return MKCoordinateSpan(latitudeDelta: delta(cluster.restaurants.map(\.lat), span.latitudeDelta),
+                                longitudeDelta: delta(cluster.restaurants.map(\.lng), span.longitudeDelta))
+    }
+
     /// Groups restaurants into a grid of about 4×6 cells over the visible region; one cell = one nest.
     static func clusters(_ restaurants: [Restaurant], in region: MKCoordinateRegion) -> [Cluster] {
         let cellLat = region.span.latitudeDelta / 6, cellLng = region.span.longitudeDelta / 4

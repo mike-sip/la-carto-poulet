@@ -138,6 +138,8 @@ struct RatingForm: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsDelete = false
+    /// Taps on the drumsticks: each one is felt.
+    @State private var bites = 0
     @State private var pickedPhoto: PhotosPickerItem?
 
     var body: some View {
@@ -212,7 +214,12 @@ struct RatingForm: View {
     /// Five tappable drumsticks, read by VoiceOver as one adjustable control.
     private var picker: some View {
         VStack(spacing: 8) {
-            TappableDrumsticks(value: model.stars) { model.stars = $0 }
+            EatenDrumstick(stars: model.stars).frame(height: 140)
+            TappableDrumsticks(value: model.stars, isBitten: true) {
+                model.stars = $0
+                bites += 1
+            }
+                .sensoryFeedback(.impact, trigger: bites)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Note")
                 .accessibilityValue(model.word.map { "\(model.stars) sur 5, \($0)" } ?? "Aucune note")

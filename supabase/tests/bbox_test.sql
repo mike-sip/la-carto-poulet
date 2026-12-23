@@ -1,5 +1,5 @@
 begin;
-select plan(7);
+select plan(8);
 
 -- Mid-Atlantic, far from any imported restaurant.
 insert into public.restaurants (osm_id, name, kind, location) values
@@ -27,6 +27,8 @@ select is((select avg_stars from public.restaurants_in_bbox(39.9, -30.1, 40.1, -
           4.0::double precision, 'returns the average rating');
 select is((select avg_stars from public.restaurants_in_bbox(39.9, -30.1, 40.1, -29.9) where name = 'Poulet Bord'),
           null, 'no average when nobody rated it');
+select is((select rating_count from public.restaurants_in_bbox(39.9, -30.1, 40.1, -29.9) where name = 'Poulet Centre'),
+          1, 'returns the number of ratings');
 
 select is((select array_agg(name) from public.restaurants_in_bbox(-20.92, 55.41, -20.84, 55.49)),
           array['Poulet Réunion'], 'works in La Réunion');

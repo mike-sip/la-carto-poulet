@@ -71,6 +71,13 @@ struct MapViewModelTests {
         #expect(clusters.map(\.restaurants.count).sorted() == [1, 2])
     }
 
+    @Test func openedNestSplits() throws {
+        let neighbours = [restaurant(1, 45.7601, 4.8401), restaurant(2, 45.7606, 4.8407)]
+        let nest = try #require(MapViewModel.clusters(neighbours, in: lyon).first { $0.restaurants.count == 2 })
+        let opened = MKCoordinateRegion(center: nest.coordinate, span: MapViewModel.span(opening: nest, from: lyon.span))
+        #expect(MapViewModel.clusters(neighbours, in: opened).count == 2)
+    }
+
     @Test func searchFindsRestaurants() async {
         let model = MapViewModel(repository: FakeRepository(.success([restaurant(1, 45.76, 4.84)])), findPlaces: { _, _ in [] })
         await model.search("poulet")

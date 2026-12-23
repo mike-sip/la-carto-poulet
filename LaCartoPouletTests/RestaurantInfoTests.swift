@@ -48,6 +48,19 @@ struct RestaurantInfoTests {
         #expect(RestaurantList.sorted(places, by: .rating, from: origin).map(\.restaurant.id) == [3, 2, 1])
     }
 
+    @Test func chickenMood() {
+        let noon = paris("2026-12-21T12:00"), night = paris("2026-12-21T23:30")
+        var resto = place(1, lat: 45, stars: 4.6)
+        resto.ratingCount = 2
+        #expect(resto.mood(at: noon) == .awake)  // too few ratings, unknown hours
+        resto.ratingCount = 3
+        #expect(resto.mood(at: noon) == .crowned)
+        resto.openHours = [[690, 840]]
+        #expect(resto.mood(at: noon) == .crowned && resto.mood(at: night) == .asleep)
+        resto.avgStars = 3.9
+        #expect(resto.mood(at: noon) == .awake)
+    }
+
     @Test func links() {
         #expect(Restaurant.id(fromLink: URL(string: "lacartopoulet://resto/123")!) == 123)
         #expect(Restaurant.id(fromLink: URL(string: "lacartopoulet://resto/abc")!) == nil)
@@ -89,13 +102,19 @@ private final class FakeCarnet: CarnetRepository, @unchecked Sendable {
         #expect(model.cities == ["Lyon", "Paris"] && model.city == "Lyon")
         #expect(model.badges.map(\.isEarned) == [true, false, false, false])
         #expect(model.badges.map(\.count) == [4, 4, 4, 2])
+        #expect(model.pages.map(\.city) == ["Lyon", "Paris", nil] && model.pages.map(\.tastings.count) == [2, 1, 1])
         await model.loadRanking()
         #expect(model.ranking?.first?.nickname == "Lyon")
     }
 
     @Test func tastingDecodesAFlatRow() throws {
-        let row = #"{"id":1,"name":"P","kind":"fast_food","address":null,"city":"Lyon","lat":45.7,"lng":4.8,"stars":4,"created_at":"x"}"#
-        let tasting = try JSONDecoder().decode(Tasting.self, from: Data(row.utf8))
+        let row = #"{"id":1,"name":"P","kind":"fast_food","address":null,"city":"Lyon","lat":45.7,"lng":4.8,"stars":4,"created_at":"2026-12-12T10:00:00Z"}"#
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let tasting = try decoder.decode(Tasting.self, from: Data(row.utf8))
         #expect(tasting.stars == 4 && tasting.restaurant.city == "Lyon")
+        let date = try #require(tasting.date)
+        #expect(TastingStamp.short(date, now: paris("2026-12-23T12:00")) == "12 déc.")
+        #expect(TastingStamp.short(date, now: paris("2027-01-05T12:00")) == "déc. 2026")
     }
 }
