@@ -26,6 +26,14 @@ final class MapViewModel {
 
     /// What the map shows: the loaded restaurants that pass the filter.
     var shown: [Restaurant] { restaurants.filter(filter.matches) }
+    /// The shown ones inside the current area: until a new area has loaded, the others belong to the previous one.
+    var shownHere: [Restaurant] {
+        guard let region else { return [] }
+        return shown.filter {
+            abs($0.lat - region.center.latitude) <= region.span.latitudeDelta / 2
+                && abs($0.lng - region.center.longitude) <= region.span.longitudeDelta / 2
+        }
+    }
     private(set) var isTooFar = false
     private(set) var isEmptyArea = false
     private(set) var isLoading = false

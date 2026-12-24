@@ -50,6 +50,17 @@ import SwiftUI
                 Badge(title: "5 villes", image: "badge-vane", goal: 5, count: cities.count)]
     }
 
+    /// What Cocotte says about the closest badge still to earn; nil while the carnet is empty.
+    var cocotteLine: String? {
+        guard let tastings, !tastings.isEmpty else { return nil }
+        guard let next = badges.filter({ !$0.isEarned }).min(by: { $0.goal - $0.count < $1.goal - $1.count }) else {
+            return "Tous les badges ! Je n'ai plus rien à t'apprendre."
+        }
+        let missing = next.goal - next.count
+        let unit = next.title == "5 villes" ? "ville" : "resto"
+        return "Encore \(missing) \(unit)\(missing > 1 ? "s" : "") et tu as ton badge « \(next.title) »."
+    }
+
     func load() async {
         failed = false
         do {
@@ -95,6 +106,7 @@ struct CarnetView: View {
                             .font(.subheadline)
                             .foregroundStyle(Color("InkSoft"))
                     }
+                    if let line = model.cocotteLine { CocotteSays(text: line) }
                     badges
                     ForEach(model.pages) { stamps($0) }
                 } else {
@@ -162,7 +174,7 @@ struct CarnetView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: min(stampWidth, 280)), spacing: 16)], spacing: 16) {
                 ForEach(page.tastings) { tasting in
                     Button { onOpen?(tasting.restaurant) } label: {
-                        TastingStamp(tasting: tasting).frame(maxWidth: 280).contentShape(Circle())
+                        TastingStamp(tasting: tasting, isGolden: Roulette.isGolden(tasting.id)).frame(maxWidth: 280).contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .disabled(onOpen == nil)
