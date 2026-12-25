@@ -96,8 +96,9 @@ struct MapView: View {
             }
         }
         .onChange(of: RouletteRequest.shared.isPending, initial: true) { _, isPending in
-            // Siri or the widget, maybe with a sheet left open: like a link, it wins.
+            // Siri or the widget, maybe with a sheet or the search left open: like a link, it wins.
             guard isPending else { return }
+            endSearch()
             closeSheets()
             selected = nil
         }
