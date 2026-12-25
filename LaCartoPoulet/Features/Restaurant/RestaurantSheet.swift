@@ -18,6 +18,7 @@ struct RestaurantSheet: View {
     /// Hours, phone and so on. Search results and favorites come without them.
     @State private var details: Restaurant?
     @State private var signsIn = false
+    @State private var invitesCocotte = false
     @State private var reporting: Rating?
     @State private var blocking: Rating?
     /// What I just published, for Cocotte's reaction.
@@ -60,6 +61,13 @@ struct RestaurantSheet: View {
                     }
                 }
                 .padding(16)
+                if Roulette.isPick(restaurant.id) { EggCard(restaurant: details ?? restaurant).padding([.horizontal, .bottom], 16) }
+                if TableCocotte.isSupported {
+                    Button("Inviter Cocotte à table") { invitesCocotte = true }
+                        .foregroundStyle(Color("Feet"))
+                        .buttonStyle(LinkButtonStyle())
+                        .padding(.horizontal, 16)
+                }
                 PracticalInfo(restaurant: details ?? restaurant).padding(.horizontal, 16)
                 list.padding(.horizontal, 16)
             }
@@ -81,6 +89,7 @@ struct RestaurantSheet: View {
                 AccountView(model: account)
             }
         }
+        .fullScreenCover(isPresented: $invitesCocotte) { TableCocotte() }
         .sheet(isPresented: $signsIn) { AccountView(model: account) }
         .sheet(item: $reporting, onDismiss: { Task { await load() } }) { rating in
             if account.isSignedIn {

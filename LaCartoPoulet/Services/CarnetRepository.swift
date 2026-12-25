@@ -6,14 +6,18 @@ struct Tasting: Decodable, Identifiable, Equatable {
     let restaurant: Restaurant
     let stars: Int
     let date: Date?
+    /// OpenStreetMap's `cuisine`; nil when unknown.
+    var cuisine: String?
+    var style: ChickenStyle { ChickenStyle(cuisine: cuisine, name: restaurant.name) }
     var id: Int { restaurant.id }
 
-    enum CodingKeys: String, CodingKey { case stars, date = "created_at" }
+    enum CodingKeys: String, CodingKey { case stars, cuisine, date = "created_at" }
 
-    init(restaurant: Restaurant, stars: Int, date: Date? = nil) {
+    init(restaurant: Restaurant, stars: Int, date: Date? = nil, cuisine: String? = nil) {
         self.restaurant = restaurant
         self.stars = stars
         self.date = date
+        self.cuisine = cuisine
     }
 
     /// The row is flat: the restaurant's own columns plus my drumsticks.
@@ -22,6 +26,7 @@ struct Tasting: Decodable, Identifiable, Equatable {
         let row = try decoder.container(keyedBy: CodingKeys.self)
         stars = try row.decode(Int.self, forKey: .stars)
         date = try row.decodeIfPresent(Date.self, forKey: .date)
+        cuisine = try row.decodeIfPresent(String.self, forKey: .cuisine)
     }
 }
 

@@ -4,7 +4,7 @@ title: Confidentialité – La Carto'Poulet
 
 # Politique de confidentialité
 
-*Dernière mise à jour : 22 décembre 2026*
+*Dernière mise à jour : 25 décembre 2026*
 
 La Carto'Poulet est une app iPhone qui montre les restos poulet de France, outre-mer compris, et permet de les noter. Elle est éditée par Mike SIP, à titre personnel. Cette page explique quelles données l'app utilise, et pourquoi.
 
@@ -15,6 +15,16 @@ Tu peux consulter la carte, les fiches et les avis sans compte. Dans ce cas, l'a
 ## Ta position
 
 Si tu l'autorises, l'app utilise ta position pour centrer la carte autour de toi. Elle reste sur ton iPhone : elle n'est jamais envoyée à nos serveurs ni enregistrée. L'app demande seulement les restos de la zone affichée à l'écran.
+
+Quand tu touches « J'y suis ! » pour faire éclore un œuf, l'app compare ta position à celle du resto, sur ton iPhone, puis l'oublie.
+
+## L'appareil photo
+
+Il sert seulement à poser Cocotte sur ta table. Les images restent sur ton iPhone, sauf si tu partages toi-même la photo.
+
+## Le conclave du poulet
+
+Le créateur d'un conclave a un compte ; les votants n'en ont pas besoin. Pour chaque vote, on enregistre le resto choisi et un numéro tiré au hasard, gardé dans le navigateur ou l'app du votant pour qu'il puisse changer d'avis. Aucun nom n'est demandé, et le groupe ne voit que le nombre de votes. Un conclave n'est plus visible après 7 jours, puis il est effacé.
 
 ## La recherche
 

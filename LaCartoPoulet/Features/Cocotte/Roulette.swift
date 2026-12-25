@@ -29,6 +29,8 @@ enum Roulette {
         return true
     }
 
+    static func isPick(_ id: Int, in store: UserDefaults = .standard) -> Bool { ids(picksKey, store).contains(id) }
+
     static func isGolden(_ id: Int, in store: UserDefaults = .standard) -> Bool { ids(goldenKey, store).contains(id) }
 
     private static func ids(_ key: String, _ store: UserDefaults) -> [Int] { store.array(forKey: key) as? [Int] ?? [] }

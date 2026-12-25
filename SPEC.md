@@ -108,6 +108,15 @@ Secondary text uses `InkSoft`: the system `.secondary` is only 3.2–3.4:1 on wh
   - "Chut !" in her bubble silences her everywhere. Tapping her still works.
 - **Roulette du poulet:** tap Cocotte then "Choisis pour moi", or shake the phone. She runs over the displayed area, lays an egg on an open restaurant that passes the filter, the egg hatches and the sheet opens. Nothing known to be open: a place with unknown hours, and she says so. Rating her pick earns a **golden stamp**. Picks and golden stamps stay on the phone (no database change), so they are lost if the app is deleted.
   - Approaches considered: 2D drawings that move (lighter, less alive), a 3D model file made elsewhere (needs an artist and a tool), 3D built in code (chosen: free, matches the logo). An egg-catching game was dropped: it brings no ratings.
+- **Conclave du poulet** (v1.5): a group picks a restaurant. A signed-in user starts it from the map; Cocotte draws 3 places the way the roulette does, and the app shares a link (`docs/conclave.html`). Anyone with the link votes on the web page, without the app or an account. White smoke and "Habemus pouletum" at the end: after 3 hours, or when its creator closes it. A tie goes to the first place drawn.
+  - No names and no free text, so nothing to moderate: the page only shows vote counts. A voter is a random id kept in their browser; voting again moves the vote. Clearing the browser allows a second vote: accepted, the link is only known to the group.
+  - Limits against abuse: 10 conclaves a day per user, 50 votes per conclave, everything erased after 7 days. The tables are closed; only four functions reach them.
+- **Egg to hatch** (v1.5): a roulette pick can be kept as an egg, one at a time. It hatches when the phone is within 150 m of the place, checked on the phone only while the app is open. The chick inside depends on the visit: night, overseas, and so on. Chicks stay on the phone.
+- **World tour** (v1.5): a passport of chicken styles, from the `cuisine` and name of rated places. A style we can't tell counts as "classique".
+- **Weekly challenge** (v1.5): one challenge a week from Cocotte, the same for everyone, computed on the phone from the week number and my ratings.
+- **Rétro du poulet** (v1.5): my year in one picture to share, from my own ratings.
+- **Cocotte at the table** (v1.5): augmented reality, she stands next to the plate and the photo can be shared. The camera is asked for only when this screen opens, and no image leaves the phone unless shared. Hidden on devices without AR.
+- **Outside the app** (v1.5): a widget where Cocotte sleeps or wakes with the places last seen on the map, and an App Shortcut that starts the roulette, for Siri and the Action button.
 - **Carnet:** one ink stamp per rated restaurant, grouped by city: `Comb` for fast food, `Feet` with a notched edge for restaurants, tilted a little. Badges are drawings, grey until earned.
 - **Tone:** casual, using "tu", chicken words in titles ("Alors, ce poulet ?", "Rejoins le poulailler", "Pas un poulet à l'horizon"). Errors stay plain and say what to do. No ALL CAPS labels, no "→" in buttons, no "A · B" meta strings.
 - **Rejected:** orange/terracotta accent, cream background, cards with soft shadows, gradients.
@@ -166,7 +175,8 @@ DB:     supabase db push                     # apply migrations in supabase/migr
 LaCartoPoulet/            → Xcode app target (SwiftUI)
   Features/Map/           → map screen, markers, location permission
   Features/Restaurant/    → detail sheet, rating list, rating form, report/block
-  Features/Cocotte/       → 3D mascot, her lines, the roulette
+  Features/Cocotte/       → 3D mascot, her lines, the roulette, egg and chicks, AR, App Shortcut
+  Features/Conclave/      → group vote on three places
   Features/Account/       → email sign-in, account deletion
   Services/               → Supabase client, repositories
   Models/                 → Restaurant, Rating
@@ -185,7 +195,9 @@ restaurants (id, osm_id unique, name, kind ('fast_food'|'restaurant'), address, 
              open_hours jsonb ([[start, end], …] minutes since Monday 00:00), timezone, phone, website, takeaway,
              halal ('yes'|'only'))
 restaurant_info (view: one restaurant with everything its sheet shows)
-my_tastings (view: restaurants I rated)
+conclaves (id, creator_id, …), conclave_choices, conclave_votes: no API access, only through create_/get_/vote_/close_conclave
+
+my_tastings (view: restaurants I rated, with their cuisine)
 city_ranking(p_city) (function: top 10 by number of rated restaurants, plus me; signed-in users only)
 ratings     (id, restaurant_id → restaurants, user_id → auth.users, stars 1..5, comment ≤ 1000 chars,
              hidden bool default false, photo_path (in the user's own folder), created_at, updated_at,
@@ -262,6 +274,7 @@ All criteria are met, and the app is approved by Apple on the App Store.
 - Sign in with Apple (2026-12-19): added next to the email code, on the paid Apple Developer account. Native flow only: the app sends Apple's ID token and the raw nonce to Supabase (`signInWithIdToken`), so no Services ID secret is needed for iOS. Only the email scope is asked; the nickname is still picked in the app, which creates the profile as for email users, so no migration and no RLS change. App Review 5.1.1(v) also asks that deleting an account revokes the Apple tokens: at sign-in the app sends Apple's authorization code to the `apple-token` edge function, which swaps it for a refresh token kept in `apple_tokens` (service role only, migration 0016); before `delete_my_account` the app calls it again to revoke and forget the token. Setup steps for the portal, the key and the dashboard are in README.
 - UI: native iOS + brand touch; ratings shown as drumsticks 🍗 1–5 (custom icon, accessible); no brand assets exist, so the spec defines palette, icon direction and tone.
 - Living chickens (2026-12-23): sleeping and crowned markers, hatching nests, stamps in the carnet and the eaten drumstick. The crown needs 3 ratings so that one fan isn't enough, hence `rating_count` in `restaurants_in_bbox` (migration 0019); without it the app simply shows no crown. The city ranking moved to its own screen behind each city's "Classement".
+- Cocotte's games (2026-12-25): conclave, egg and chicks, world tour, weekly challenge, year picture, Cocotte at the table, widget and App Shortcut (migrations 0020 and 0021). One chick per place, or staying at one table would fill the collection. The widget reads the 30 places last loaded on the map from the app group `group.fr.lacartopoulet.app`; it downloads nothing. The page `docs/conclave.html` must be online before the app that links to it.
 
 ## Open Questions
 

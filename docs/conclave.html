@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Conclave du poulet – La Carto'Poulet</title>
+<meta property="og:title" content="On mange où ? Vote au conclave du poulet">
+<meta property="og:description" content="Trois restos, un seul élu. Vote en un geste, sans installer l'app.">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; padding: 24px; box-sizing: border-box;
+         text-align: center; font: 18px/1.5 system-ui, sans-serif; background: #ffc83d; color: #14213d; }
+  main { display: grid; gap: 16px; width: min(100%, 420px); }
+  h1, p { margin: 0; overflow-wrap: anywhere; }
+  #choices { display: grid; gap: 12px; }
+  #choices button { font: inherit; color: inherit; text-align: left; padding: 14px 16px; border-radius: 12px;
+                    border: 2px solid #14213d; background: #fff; cursor: pointer; }
+  #choices button[aria-pressed=true] { background: #14213d; color: #fff; }
+  #choices button:disabled { cursor: default; }
+  #choices strong, #choices span { display: block; overflow-wrap: anywhere; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #1f4fd8; outline-offset: 3px; }
+  a { display: block; padding: 14px 24px; border-radius: 12px; font-weight: 600; text-decoration: none; }
+  a[hidden] { display: none; }
+  #open { background: #b3261e; color: #fff; }
+  #store { border: 2px solid #14213d; color: #14213d; }
+  #smoke { height: 72px; }
+  #smoke i { position: absolute; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: #fff;
+             animation: rise 2.4s ease-out 3 both; }
+  #smoke i:nth-child(2) { animation-delay: .5s; } #smoke i:nth-child(3) { animation-delay: 1s; }
+  @keyframes rise { from { transform: translateY(48px) scale(.4); opacity: 1; } to { transform: translateY(-24px) scale(1.8); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #smoke i { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="smoke" hidden aria-hidden="true"><i></i><i></i><i></i></div>
+  <h1 id="title">Conclave du poulet</h1>
+  <p id="status" role="status">Ouverture des portes…</p>
+  <div id="choices"></div>
+  <a id="open" hidden>Voir le resto dans l'app</a>
+  <a id="store" href="https://apps.apple.com/fr/app/id6826685589">Télécharger l'app iPhone</a>
+</main>
+<script>
+  // The publishable key is public by design: it ships in the app too, and row-level security does the guarding.
+  let api = "https://tnkkgcyeokiuxjtrnyfr.supabase.co", key = "sb_publishable__Z30VZUIiotfcbCsg5vmaA_sOYqKITe";
+  const params = new URLSearchParams(location.search), id = params.get("id") || "", $ = (x) => document.getElementById(x);
+  if (["localhost", "127.0.0.1"].includes(location.hostname) && params.get("key")) {  // local Supabase, for tests
+    api = "http://127.0.0.1:54321"; key = params.get("key");
+  }
+  const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+  async function rpc(name, body) {
+    const answer = await fetch(`${api}/rest/v1/rpc/${name}`, {
+      method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!answer.ok) throw Object.assign(new Error(name), { code: (await answer.json().catch(() => ({}))).code });
+    return answer.status === 204 ? null : answer.json();
+  }
+
+  // A private window may refuse storage: the vote still counts, it just can't be changed after a reload.
+  const memory = {};
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return memory[k]; } },
+                  set: (k, v) => { memory[k] = v; try { localStorage.setItem(k, v); } catch {} } };
+  function voter() {
+    let mine = store.get("voter");
+    if (!uuid.test(mine || "")) {
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+      mine = [...b].map((x) => x.toString(16).padStart(2, "0")).join("").replace(/(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+      store.set("voter", mine);
+    }
+    return mine;
+  }
+
+  let timer, busy = false;
+  function show(conclave) {
+    const votes = conclave.choices.reduce((sum, c) => sum + c.votes, 0);
+    const best = conclave.choices.reduce((a, b) => b.votes > a.votes ? b : a);  // a tie goes to the first drawn
+    const mine = Number(store.get("vote-" + id));
+    $("smoke").hidden = !conclave.is_closed;
+    $("title").textContent = conclave.is_closed ? "Habemus pouletum !" : "On mange où ?";
+    const until = new Date(conclave.closes_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    $("status").textContent = conclave.is_closed ? `Ce sera ${best.name}.`
+      : mine ? `A voté ! Tu peux changer d'avis jusqu'à ${until}.` : `Touche ton resto. Fumée blanche à ${until} au plus tard.`;
+    const focused = document.activeElement?.dataset?.id;
+    $("choices").replaceChildren(...conclave.choices.map((c) => {
+      const button = document.createElement("button"), name = document.createElement("strong"), more = document.createElement("span");
+      name.textContent = c.name;
+      more.textContent = [c.address, c.city].filter(Boolean).join(", ") || (c.kind === "fast_food" ? "Fast food" : "Restaurant");
+      const count = document.createElement("span");
+      count.textContent = c.votes === 0 ? "Aucun vote" : c.votes === 1 ? "1 vote" : `${c.votes} votes`;
+      button.append(name, more, count);
+      button.dataset.id = c.id;
+      button.setAttribute("aria-pressed", conclave.is_closed ? c === best : c.id === mine);
+      button.disabled = conclave.is_closed;
+      button.onclick = () => vote(c.id);
+      return button;
+    }));
+    if (focused) document.querySelector(`#choices [data-id="${Number(focused)}"]`)?.focus();
+    $("open").hidden = !conclave.is_closed;
+    $("open").href = "lacartopoulet://resto/" + Number(best.id);
+    if (conclave.is_closed) clearInterval(timer);
+  }
+
+  async function refresh() {
+    if (busy) return;
+    try {
+      const conclave = await rpc("get_conclave", { conclave: id });
+      if (busy) return;  // a vote started meanwhile: its own refresh is newer
+      if (conclave?.choices?.length) return show(conclave);
+      clearInterval(timer);
+      $("choices").replaceChildren();
+      $("status").textContent = "Ce conclave est terminé depuis longtemps. Lance le tien dans l'app.";
+    } catch { $("status").textContent = "Pas de réseau. Nouvel essai dans quelques secondes."; }
+  }
+
+  async function vote(choice) {
+    if (busy) return;
+    busy = true;
+    let problem;
+    try {
+      await rpc("vote_conclave", { conclave: id, voter_id: voter(), choice });
+      store.set("vote-" + id, String(choice));
+    } catch (error) {
+      problem = error.code === "55000" ? null : error.code === "54000" ? "Le conclave est complet : 50 votes au maximum."
+        : "Ton vote n'est pas parti. Vérifie ta connexion et réessaie.";
+    }
+    busy = false;
+    await refresh();
+    if (problem) $("status").textContent = problem;
+  }
+
+  if (uuid.test(id)) {
+    refresh();
+    timer = setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  } else {
+    $("status").textContent = "Ce lien est incomplet. Demande à tes amis de le renvoyer.";
+  }
+</script>
+</body>
+</html>

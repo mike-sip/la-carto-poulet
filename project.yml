@@ -21,10 +21,12 @@ targets:
         buildPhase: resources
     dependencies:
       - package: Supabase
+      - target: LaCartoPouletWidget
     entitlements:
       path: LaCartoPoulet/LaCartoPoulet.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
+        com.apple.security.application-groups: [group.fr.lacartopoulet.app]
     info:
       path: LaCartoPoulet/Info.plist
       properties:
@@ -39,7 +41,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false  # HTTPS only, so no export compliance question on each upload
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIAppFonts: [Shrikhand-Regular.ttf]
-        NSLocationWhenInUseUsageDescription: "Ta position sert à te montrer les restos poulet autour de toi. Elle n'est jamais envoyée ni enregistrée."
+        NSLocationWhenInUseUsageDescription: "Ta position sert à te montrer les restos poulet autour de toi, et à faire éclore ton œuf au resto. Elle n'est jamais envoyée ni enregistrée."
+        NSCameraUsageDescription: "L'appareil photo sert à poser Cocotte sur ta table. Les images restent sur ton iPhone."
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true  # local Supabase over http during development
         SupabaseURL: $(SUPABASE_URL)
@@ -49,6 +52,34 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: fr.lacartopoulet.app
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
+  LaCartoPouletWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - LaCartoPouletWidget
+      - LaCartoPoulet/Models/NearbyPlaces.swift
+      - LaCartoPoulet/Models/OpeningHours.swift
+      - LaCartoPoulet/Assets.xcassets
+    entitlements:
+      path: LaCartoPouletWidget/LaCartoPouletWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.fr.lacartopoulet.app]
+    info:
+      path: LaCartoPouletWidget/Info.plist
+      properties:
+        CFBundleDisplayName: "La Carto'Poulet"
+        CFBundleShortVersionString: "1.4"  # both must equal the app's
+        CFBundleVersion: "6"
+        CFBundleDevelopmentRegion: fr
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.lacartopoulet.app.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        SKIP_INSTALL: YES
   LaCartoPouletTests:
     type: bundle.unit-test
     platform: iOS
