@@ -29,8 +29,8 @@ targets:
       path: LaCartoPoulet/Info.plist
       properties:
         CFBundleDisplayName: "La Carto'Poulet"
-        CFBundleShortVersionString: "1.3"
-        CFBundleVersion: "5"  # +1 on every App Store Connect upload
+        CFBundleShortVersionString: "1.4"
+        CFBundleVersion: "6"  # +1 on every App Store Connect upload
         CFBundleDevelopmentRegion: fr
         UILaunchScreen: {}
         CFBundleURLTypes:  # lacartopoulet://resto/123, opened by docs/resto.html
