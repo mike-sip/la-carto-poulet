@@ -1,6 +1,7 @@
 import CoreLocation
 import MapKit
 import SwiftUI
+import WidgetKit
 
 struct MapView: View {
     static let paris = MKCoordinateRegion(
@@ -18,6 +19,7 @@ struct MapView: View {
     @State private var showsList = false
     /// Picked in another sheet or a shared link; shown once that sheet is gone, since two sheets can't overlap.
     @State private var toShow: Restaurant?
+    @State private var showsConclave = false
     /// The app opened on a shared link: the first position fix must not pull the map away.
     @State private var openedLink = false
     @State private var centeredOnMe = false
@@ -76,22 +78,9 @@ struct MapView: View {
                            }, onOpen: pick)
         }
         .onOpenURL { url in
+            if url.scheme == "lacartopoulet", url.host() == "roulette" { return RouletteRequest.shared.isPending = true }
             guard let id = Restaurant.id(fromLink: url) else { return }
-            openedLink = true
-            Task {
-                guard let restaurant = try? await SupabaseRestaurantRepository().restaurant(id: id) else {
-                    // The map can't show an alert under a sheet: close it and wait for the animation.
-                    closeSheets()
-                    selected = nil
-                    try? await Task.sleep(for: .seconds(0.7))
-                    linkFailed = true
-                    openedLink = false
-                    await centerOnMe()
-                    return
-                }
-                centeredOnMe = true  // the link decides where the map is, a later dead link must not move it
-                pick(restaurant)
-            }
+            Task { await open(id) }
         }
         .alert("Impossible d'ouvrir ce resto", isPresented: $linkFailed) {
             Button("OK") {}
@@ -100,6 +89,26 @@ struct MapView: View {
         }
         .sheet(isPresented: Binding { suggestedName != nil } set: { if !$0 { suggestedName = nil } }, onDismiss: showPicked) {
             SuggestSheet(account: account, name: suggestedName ?? "")
+        }
+        .sheet(isPresented: $showsConclave, onDismiss: showPicked) {
+            ConclaveSheet(account: account, model: ConclaveModel(candidates: model.shownHere)) { id in
+                Task { await open(id) }
+            }
+        }
+        .onChange(of: RouletteRequest.shared.isPending, initial: true) { _, isPending in
+            // Siri or the widget, maybe with a sheet or the search left open: like a link, it wins.
+            guard isPending else { return }
+            endSearch()
+            closeSheets()
+            selected = nil
+        }
+        .onChange(of: model.restaurants) {
+            let known = model.restaurants.compactMap { place in
+                place.openHours.map { NearbyPlaces.Place(name: place.name, openHours: $0, timezone: place.timezone) }
+            }
+            // An empty sea or a zoomed-out map must not make her forget the neighbourhood. The query sends the closest first.
+            guard !known.isEmpty else { return }
+            if NearbyPlaces(places: Array(known.prefix(30))).save() { WidgetCenter.shared.reloadAllTimelines() }
         }
         .onMapCameraChange(frequency: .onEnd) { context in
             reload(context.region)
@@ -182,17 +191,19 @@ struct MapView: View {
             if !searching {
                 MapCocotte(model: model, isCovered: hasSheet,
                            locate: { proxy.convert($0.coordinate, to: .global) },
-                           isRunning: $spinning) { restaurant in
-                    // Something else was opened during the run: it wins.
-                    if !hasSheet && !searching { show(restaurant) }
-                }
+                           isRunning: $spinning,
+                           onPick: { restaurant in
+                               // Something else was opened during the run: it wins.
+                               if !hasSheet && !searching { show(restaurant) }
+                           },
+                           onConclave: { showsConclave = true })
             }
         }
         .padding(.horizontal, 8)
         .padding(.bottom, 32)
     }
 
-    private var hasSheet: Bool { showsAccount || showsList || selected != nil || suggestedName != nil }
+    private var hasSheet: Bool { showsAccount || showsList || showsConclave || selected != nil || suggestedName != nil }
 
     /// Moves the map to the first position fix, once.
     private func centerOnMe() async {
@@ -327,9 +338,26 @@ struct MapView: View {
         }
     }
 
+    /// Fetches a restaurant known by its id only, from a link or a conclave, then shows it.
+    private func open(_ id: Int) async {
+        openedLink = true
+        guard let restaurant = try? await SupabaseRestaurantRepository().restaurant(id: id) else {
+            // The map can't show an alert under a sheet: close it and wait for the animation.
+            closeSheets()
+            selected = nil
+            try? await Task.sleep(for: .seconds(0.7))
+            linkFailed = true
+            openedLink = false
+            await centerOnMe()
+            return
+        }
+        centeredOnMe = true  // the link decides where the map is, a later dead link must not move it
+        pick(restaurant)
+    }
+
     /// Closes whatever sheet is open, then shows the restaurant.
     private func pick(_ restaurant: Restaurant) {
-        guard showsAccount || showsList || suggestedName != nil else { return show(restaurant) }
+        guard showsAccount || showsList || showsConclave || suggestedName != nil else { return show(restaurant) }
         toShow = restaurant
         closeSheets()
     }
@@ -337,6 +365,7 @@ struct MapView: View {
     private func closeSheets() {
         showsAccount = false
         showsList = false
+        showsConclave = false
         suggestedName = nil
     }
 

@@ -15,4 +15,6 @@ xcuserdata/
 __pycache__/
 LaCartoPoulet/Info.plist
 LaCartoPoulet/LaCartoPoulet.entitlements
+LaCartoPouletWidget/Info.plist
+LaCartoPouletWidget/LaCartoPouletWidget.entitlements
 build/

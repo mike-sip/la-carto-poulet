@@ -108,6 +108,7 @@ struct CarnetView: View {
                     }
                     if let line = model.cocotteLine { CocotteSays(text: line) }
                     badges
+                    CarnetExtras(tastings: tastings, onOpen: onOpen)
                     ForEach(model.pages) { stamps($0) }
                 } else {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 44)

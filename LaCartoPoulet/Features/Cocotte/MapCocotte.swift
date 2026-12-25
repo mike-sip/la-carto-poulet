@@ -9,6 +9,8 @@ struct MapCocotte: View {
     let locate: (Restaurant) -> CGPoint?
     @Binding var isRunning: Bool
     let onPick: (Restaurant) -> Void
+    /// "On est plusieurs": the group votes instead.
+    let onConclave: () -> Void
 
     private struct Bubble: Equatable {
         let text: String
@@ -78,6 +80,15 @@ struct MapCocotte: View {
             try? await Task.sleep(for: .seconds(8))
             if !Task.isCancelled { self.bubble = nil }
         }
+        .task(id: RouletteRequest.shared.isPending && !isCovered && model.region != nil) {
+            // Asked by Siri or the widget. At launch the map first flies to the user and loads: wait for it.
+            guard RouletteRequest.shared.isPending, !isCovered, model.region != nil else { return }
+            try? await Task.sleep(for: .seconds(2))
+            for _ in 0..<20 where model.isLoading { try? await Task.sleep(for: .seconds(0.25)) }
+            guard !Task.isCancelled else { return }
+            RouletteRequest.shared.isPending = false
+            spin()
+        }
         .task(id: isCovered || isRunning) {
             // A small sign of life now and then. No drawing in between, to spare the battery.
             guard !isCovered, !isRunning, !reduceMotion else { return }
@@ -106,6 +117,11 @@ struct MapCocotte: View {
 
     @ViewBuilder private var bubbleButtons: some View {
         Button("Choisis pour moi", action: spin).foregroundStyle(Color("Comb"))
+        Button("On est plusieurs") {
+            bubble = nil
+            onConclave()
+        }
+        .foregroundStyle(Color("Feet"))
         Button(isMuted ? "Reparle" : "Chut !") {
             isMuted.toggle()
             bubble = nil
