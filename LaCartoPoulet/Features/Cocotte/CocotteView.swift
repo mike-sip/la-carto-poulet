@@ -46,6 +46,17 @@ struct CocotteView: UIViewRepresentable {
         let scene = SCNScene()
         scene.background.contents = UIColor.clear
         scene.rootNode.addChildNode(cocotte)
+        let camera = SCNNode()
+        camera.camera = SCNCamera()
+        camera.camera?.usesOrthographicProjection = true
+        camera.camera?.orthographicScale = 2.05  // room for the nightcap, a jump and raised wings
+        camera.position = SCNVector3(0, 0.25, 10)
+        (lights() + [camera]).forEach(scene.rootNode.addChildNode)
+        return scene
+    }
+
+    /// Her own sun and sky, the same on the map and on the table.
+    static func lights() -> [SCNNode] {
         let sun = SCNNode()
         sun.light = SCNLight()
         sun.light?.type = .directional
@@ -55,13 +66,7 @@ struct CocotteView: UIViewRepresentable {
         sky.light = SCNLight()
         sky.light?.type = .ambient
         sky.light?.intensity = 620
-        let camera = SCNNode()
-        camera.camera = SCNCamera()
-        camera.camera?.usesOrthographicProjection = true
-        camera.camera?.orthographicScale = 2.05  // room for the nightcap, a jump and raised wings
-        camera.position = SCNVector3(0, 0.25, 10)
-        [sun, sky, camera].forEach(scene.rootNode.addChildNode)
-        return scene
+        return [sun, sky]
     }
 }
 

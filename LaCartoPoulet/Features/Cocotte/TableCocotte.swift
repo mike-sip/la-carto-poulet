@@ -92,8 +92,9 @@ struct TableCocotte: View {
 
         override init() {
             super.init()
-            view.automaticallyUpdatesLighting = true
-            view.autoenablesDefaultLighting = true
+            // Lit by the room as the camera measures it, her white feathers turn grey: she brings her own lights.
+            view.automaticallyUpdatesLighting = false
+            CocotteView.lights().forEach(stand.addChildNode)
             // Her body is about 3 units tall: 15 cm on the table.
             stand.scale = SCNVector3(0.05, 0.05, 0.05)
             stand.addChildNode(cocotte)
