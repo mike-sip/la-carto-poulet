@@ -1,12 +1,16 @@
 import SwiftUI
 
-/// A tasted restaurant as an ink stamp: red for fast food, blue with a notched edge for restaurants.
+/// A tasted restaurant as an ink stamp: red for fast food, blue with a notched edge for restaurants,
+/// on gold when Cocotte's roulette had picked the place.
 struct TastingStamp: View {
     let tasting: Tasting
+    var isGolden = false
+
+    @Environment(\.colorScheme) private var colorScheme
 
     private var isFastFood: Bool { tasting.restaurant.kind == "fast_food" }
     private var kind: String { isFastFood ? "Fast food" : "Restaurant" }
-    private var ink: Color { Color(isFastFood ? "Comb" : "Feet") }
+    private var ink: Color { Color(isGolden ? "Ink" : isFastFood ? "Comb" : "Feet") }
     /// Stamped by hand: a slight tilt that stays the same for a given restaurant.
     private var tilt: Double { [-7, 5, 8, -4][abs(tasting.restaurant.id) % 4] }
 
@@ -30,6 +34,10 @@ struct TastingStamp: View {
         } symbols: {
             Image("drumstick").resizable().frame(width: 76, height: 76).foregroundStyle(ink).tag(0)
         }
+        .background {
+            if isGolden { Circle().fill(Color("Yolk")).padding(2) }
+        }
+        .environment(\.colorScheme, isGolden ? .light : colorScheme)  // yolk stays yellow in dark mode, so its ink stays navy
         .aspectRatio(1, contentMode: .fit)
         .rotationEffect(.degrees(tilt))
         .accessibilityElement()
@@ -38,7 +46,7 @@ struct TastingStamp: View {
 
     private var label: String {
         let day = tasting.date.map { ", " + $0.formatted(.dateTime.day().month(.wide).year().locale(Self.french)) } ?? ""
-        return "\(tasting.restaurant.name), \(tasting.stars) sur 5, \(kind)\(day)"
+        return "\(tasting.restaurant.name), \(tasting.stars) sur 5, \(kind)\(day)\(isGolden ? ", tampon doré" : "")"
     }
 
     private static let french = Locale(identifier: "fr_FR")
@@ -92,7 +100,8 @@ struct TastingStamp: View {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150))]) {
         ForEach(0..<3) { index in
             TastingStamp(tasting: Tasting(restaurant: Restaurant(id: index, name: names[index], kind: index == 1 ? "restaurant" : "fast_food",
-                                                                 address: nil, city: "Lyon", lat: 0, lng: 0), stars: 5 - index, date: .now))
+                                                                 address: nil, city: "Lyon", lat: 0, lng: 0), stars: 5 - index, date: .now),
+                         isGolden: index == 2)
         }
     }
     .padding()

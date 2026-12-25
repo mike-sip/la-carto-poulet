@@ -31,34 +31,17 @@ struct MapView: View {
     /// The nest being opened, and the restaurants about to jump out of it.
     @State private var openNest: String?
     @State private var hatching: Set<Int> = []
+    /// Cocotte is running over the map, which must not move meanwhile.
+    @State private var spinning = false
+    @AppStorage(CocotteLines.mutedKey) private var isCocotteMuted = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AccountViewModel.self) private var account
 
     var body: some View {
-        Map(position: $position) {
-            UserAnnotation()
-            if let visibleRegion, !model.isTooFar {
-                ForEach(MapViewModel.clusters(model.shown, in: visibleRegion)) { cluster in
-                    if cluster.restaurants.count == 1 {
-                        Annotation(cluster.restaurants[0].name, coordinate: cluster.coordinate, anchor: .bottom) {
-                            let restaurant = cluster.restaurants[0]
-                            ChickenMarker(restaurant: restaurant, hops: hops[restaurant.id, default: 0],
-                                          hatches: hatching.contains(restaurant.id))
-                                .onTapGesture { selected = restaurant }
-                        }
-                        .annotationTitles(.hidden)
-                    } else {
-                        Annotation("", coordinate: cluster.coordinate) {
-                            NestMarker(count: cluster.restaurants.count, isHatched: openNest == cluster.id)
-                                .onTapGesture { hatch(cluster, from: visibleRegion) }
-                        }
-                        .annotationTitles(.hidden)
-                    }
-                }
-            }
-        }
-        .mapControls {
-            MapUserLocationButton()
+        MapReader { proxy in
+            map
+                .allowsHitTesting(!spinning)
+                .overlay(alignment: .bottom) { bottomBar(proxy) }
         }
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
@@ -140,20 +123,6 @@ struct MapView: View {
                 .background(Color("Feather").opacity(0.85), in: Capsule())
                 .padding(8)
         }
-        .overlay(alignment: .bottom) {
-            if model.isTooFar {
-                pill("Zoome pour voir les restos")
-            } else if model.shown.isEmpty && !model.restaurants.isEmpty {
-                pill("Aucun resto « \(model.filter.rawValue) » ici")
-            } else if model.isEmptyArea && !model.failed {
-                pill("Aucun resto poulet ici. Déplace la carte !")
-            } else if model.isLoading {
-                ProgressView()
-                    .padding(10)
-                    .background(Color("Feather"), in: Circle())
-                    .padding(.bottom, 32)
-            }
-        }
         .sheet(item: $selected) { restaurant in
             RestaurantSheet(restaurant: restaurant) {
                 if !reduceMotion { hops[restaurant.id, default: 0] += 1 }
@@ -167,6 +136,63 @@ struct MapView: View {
             await centerOnMe()
         }
     }
+
+    private var map: some View {
+        Map(position: $position) {
+            UserAnnotation()
+            if let visibleRegion, !model.isTooFar {
+                ForEach(MapViewModel.clusters(model.shown, in: visibleRegion)) { cluster in
+                    if cluster.restaurants.count == 1 {
+                        Annotation(cluster.restaurants[0].name, coordinate: cluster.coordinate, anchor: .bottom) {
+                            let restaurant = cluster.restaurants[0]
+                            ChickenMarker(restaurant: restaurant, hops: hops[restaurant.id, default: 0],
+                                          hatches: hatching.contains(restaurant.id))
+                                .onTapGesture { selected = restaurant }
+                        }
+                        .annotationTitles(.hidden)
+                    } else {
+                        Annotation("", coordinate: cluster.coordinate) {
+                            NestMarker(count: cluster.restaurants.count, isHatched: openNest == cluster.id)
+                                .onTapGesture { hatch(cluster, from: visibleRegion) }
+                        }
+                        .annotationTitles(.hidden)
+                    }
+                }
+            }
+        }
+        .mapControls {
+            MapUserLocationButton()
+        }
+    }
+
+    /// The map's state in a pill, and Cocotte under it, above Apple's legal link.
+    private func bottomBar(_ proxy: MapProxy) -> some View {
+        VStack(spacing: 8) {
+            if model.isTooFar {
+                pill("Zoome pour voir les restos")
+            } else if model.shown.isEmpty && !model.restaurants.isEmpty {
+                pill("Aucun resto « \(model.filter.rawValue) » ici")
+            } else if model.isEmptyArea && !model.failed && isCocotteMuted {
+                pill("Aucun resto poulet ici. Déplace la carte !")  // otherwise Cocotte says it
+            } else if model.isLoading {
+                ProgressView()
+                    .padding(10)
+                    .background(Color("Feather"), in: Circle())
+            }
+            if !searching {
+                MapCocotte(model: model, isCovered: hasSheet,
+                           locate: { proxy.convert($0.coordinate, to: .global) },
+                           isRunning: $spinning) { restaurant in
+                    // Something else was opened during the run: it wins.
+                    if !hasSheet && !searching { show(restaurant) }
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 32)
+    }
+
+    private var hasSheet: Bool { showsAccount || showsList || selected != nil || suggestedName != nil }
 
     /// Moves the map to the first position fix, once.
     private func centerOnMe() async {
@@ -358,7 +384,6 @@ struct MapView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(Color("Feather"), in: Capsule())
-            .padding(.bottom, 32)
     }
 
     /// Loads the area once the map stops moving; on a network error retries every 5 s until the map moves again.

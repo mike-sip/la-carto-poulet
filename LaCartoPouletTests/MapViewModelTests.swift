@@ -50,6 +50,16 @@ struct MapViewModelTests {
         #expect(model.restaurants.map(\.id) == [1])
     }
 
+    @Test func shownHereForgetsThePreviousAreaWhenOffline() async {
+        let repository = FakeRepository(.success([restaurant(1, 45.76, 4.84)]))
+        let model = MapViewModel(repository: repository)
+        _ = await model.load(lyon)
+        #expect(model.shownHere.map(\.id) == [1])
+        repository.result = .failure(Offline())
+        _ = await model.load(MapView.paris)
+        #expect(model.shown.map(\.id) == [1] && model.shownHere.isEmpty)
+    }
+
     @Test func zoomedOutDoesNotLoad() async {
         let repository = FakeRepository(.success([]))
         let model = MapViewModel(repository: repository)

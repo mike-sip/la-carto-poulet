@@ -32,10 +32,16 @@ struct OpeningHours: Equatable {
         if let end = closing(after: now) {
             return end - now >= Self.week ? "Ouvert 24h/24" : "Ouvert jusqu'à \(Self.time(end))"
         }
+        return "Fermé, ouvre \(nextOpening(at: date))"
+    }
+
+    /// "à 11h30", "demain à 18h", "mardi à 11h30".
+    func nextOpening(at date: Date) -> String {
+        let now = minute(at: date)
         let next = intervals.map { $0.lowerBound > now ? $0.lowerBound : $0.lowerBound + Self.week }.min()!
         let days = next / Self.day - now / Self.day
         let name = days == 0 ? "" : days == 1 ? "demain " : Self.dayNames[next / Self.day % 7] + " "
-        return "Fermé, ouvre \(name)à \(Self.time(next))"
+        return "\(name)à \(Self.time(next))"
     }
 
     /// "11h30 – 14h, 18h – 23h" or "Fermé"; 0 is Monday.

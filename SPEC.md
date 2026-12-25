@@ -101,7 +101,13 @@ Secondary text uses `InkSoft`: the system `.secondary` is only 3.2–3.4:1 on wh
 - **Restaurant sheet header:** yolk background, name in Shrikhand, "Fast food à Lyon 7e" (a sentence, no "type · city"), then "4,3" in Shrikhand + drumsticks + "12 avis".
 - **Rating display:** 5 drumsticks, the average rounded to the nearest half (half-filled drumstick), followed by the number with one decimal ("4,3"). Empty drumsticks are a pale bone colour.
 - **Rating words** (shown under the drumsticks in the form, and read by VoiceOver): 1 "Sec comme un vieux pneu", 2 "Bof", 3 "Bon poulet", 4 "Croustillant", 5 "Cocorico".
-- **Motion:** only as an answer to a tap. After "Publier", the restaurant's chicken hops twice; a tapped nest cracks its eggs and the chickens jump out; the big drumstick of the form gets eaten as the rating goes up, down to the bone at 5. All off when Reduce Motion is on. No other decorative animation.
+- **Motion:** only as an answer to a tap. After "Publier", the restaurant's chicken hops twice; a tapped nest cracks its eggs and the chickens jump out; the big drumstick of the form gets eaten as the rating goes up, down to the bone at 5. All off when Reduce Motion is on. Cocotte is the only thing that may move by herself (see below).
+- **Cocotte, the mascot:** a slightly cheeky 3D hen (SceneKit, drawn in code, no dependency, no AI: every line is written in advance). She stands bottom left on the map, above Apple's legal link. Map markers stay 2D: dozens of 3D ones would slow the map down.
+  - She speaks only at set moments: first launch, tap on her, empty map, closed restaurant (nightcap on), after a rating (from a grimace to a jump), next badge in the carnet.
+  - She blinks or looks around for about a second, then stands still for several; nothing is rendered in between, nor under a sheet. With Reduce Motion she never moves.
+  - "Chut !" in her bubble silences her everywhere. Tapping her still works.
+- **Roulette du poulet:** tap Cocotte then "Choisis pour moi", or shake the phone. She runs over the displayed area, lays an egg on an open restaurant that passes the filter, the egg hatches and the sheet opens. Nothing known to be open: a place with unknown hours, and she says so. Rating her pick earns a **golden stamp**. Picks and golden stamps stay on the phone (no database change), so they are lost if the app is deleted.
+  - Approaches considered: 2D drawings that move (lighter, less alive), a 3D model file made elsewhere (needs an artist and a tool), 3D built in code (chosen: free, matches the logo). An egg-catching game was dropped: it brings no ratings.
 - **Carnet:** one ink stamp per rated restaurant, grouped by city: `Comb` for fast food, `Feet` with a notched edge for restaurants, tilted a little. Badges are drawings, grey until earned.
 - **Tone:** casual, using "tu", chicken words in titles ("Alors, ce poulet ?", "Rejoins le poulailler", "Pas un poulet à l'horizon"). Errors stay plain and say what to do. No ALL CAPS labels, no "→" in buttons, no "A · B" meta strings.
 - **Rejected:** orange/terracotta accent, cream background, cards with soft shadows, gradients.
@@ -160,6 +166,7 @@ DB:     supabase db push                     # apply migrations in supabase/migr
 LaCartoPoulet/            → Xcode app target (SwiftUI)
   Features/Map/           → map screen, markers, location permission
   Features/Restaurant/    → detail sheet, rating list, rating form, report/block
+  Features/Cocotte/       → 3D mascot, her lines, the roulette
   Features/Account/       → email sign-in, account deletion
   Services/               → Supabase client, repositories
   Models/                 → Restaurant, Rating

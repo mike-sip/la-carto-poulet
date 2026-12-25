@@ -20,6 +20,8 @@ struct RestaurantSheet: View {
     @State private var signsIn = false
     @State private var reporting: Rating?
     @State private var blocking: Rating?
+    /// What I just published, for Cocotte's reaction.
+    @State private var published: (stars: Int, isGolden: Bool)?
 
     /// The rating form to open, with the drumstick tapped on this sheet (0 for the button).
     private struct FormRequest: Identifiable {
@@ -31,6 +33,7 @@ struct RestaurantSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
+                cocotte
                 VStack(spacing: 8) {
                     let mine = ratings?.first(where: \.isMine)
                     VStack(spacing: 4) {
@@ -69,8 +72,9 @@ struct RestaurantSheet: View {
             if account.isSignedIn {
                 RatingForm(restaurant: restaurant,
                            model: RatingFormModel(restaurantID: restaurant.id, repository: repository,
-                                                  stars: request.stars)) { published in
-                    if published { onPublished() }
+                                                  stars: request.stars)) { stars in
+                    published = stars.map { ($0, Roulette.reward(restaurant.id)) }
+                    if stars != nil { onPublished() }
                     Task { await load() }
                 }
             } else {
@@ -95,6 +99,18 @@ struct RestaurantSheet: View {
         }
         // "is_mine" depends on who is signed in.
         .onChange(of: account.isSignedIn) { Task { await load() } }
+    }
+
+    @ViewBuilder private var cocotte: some View {
+        Group {
+            if let published {
+                CocotteSays(text: CocotteLines.rated(published.stars, isGolden: published.isGolden),
+                            gesture: CocotteLines.gesture(rated: published.stars))
+            } else if let hours = (details ?? restaurant).hours, !hours.isOpen(at: .now) {
+                CocotteSays(text: CocotteLines.closed(hours, at: .now), isAsleep: true)
+            }
+        }
+        .padding([.horizontal, .top], 16)
     }
 
     private var directionsButton: some View { Button("Itinéraire", action: openDirections) }

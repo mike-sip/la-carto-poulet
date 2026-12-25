@@ -133,8 +133,8 @@ import SwiftUI
 struct RatingForm: View {
     let restaurant: Restaurant
     @State var model: RatingFormModel
-    /// Called after a publish or a delete, with true for a publish.
-    var onSaved: (Bool) -> Void = { _ in }
+    /// Called after a publish, with my drumsticks, or after a delete, with nil.
+    var onSaved: (Int?) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsDelete = false
@@ -284,7 +284,7 @@ struct RatingForm: View {
 
     private func finish(publishing: Bool) async {
         if await (publishing ? model.publish() : model.delete()) {
-            onSaved(publishing)
+            onSaved(publishing ? model.stars : nil)
             dismiss()
         }
     }
