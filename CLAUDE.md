@@ -7,6 +7,7 @@ iOS app (SwiftUI + MapKit, iOS 17+) on Supabase. Product spec: `SPEC.md`. Setup:
 - `project.yml`: XcodeGen spec. The `.xcodeproj` is generated and git-ignored: never edit it.
 - `supabase/migrations/`: schema, one file per change. `supabase/tests/`: pgTAP tests.
 - `scripts/import_osm.py`: OpenStreetMap import, with a built-in `--self-test`.
+- `scripts/loop/`: the improvement loop (`make loop`), design in `tasks/loop-design.md`. Its agents may only change the paths in `ALLOWED`.
 
 ## Verify before saying done
 - `make check-fast`: import self-test + iOS unit tests. A Stop hook runs it when `.swift`, `.py`, `.sql` or `.yml` files changed; fix what it reports.
