@@ -78,6 +78,10 @@ struct Hatchery: Codable, Equatable {
     /// How many of each.
     private(set) var chicks: [String: Int] = [:]
 
+    /// Every chick, first hatched first, so that each keeps its place in the yard. Nil in data saved before v1.6.
+    private var hatchOrder: [Chick]?
+    var flock: [Chick] { hatchOrder ?? Chick.allCases.flatMap { Array(repeating: $0, count: count($0)) } }
+
     /// One chick per place, or staying at one table would fill the collection.
     private var hatchedAt: Set<Int> = []
 
@@ -95,6 +99,7 @@ struct Hatchery: Codable, Equatable {
         let meters = location.distance(from: CLLocation(latitude: egg.lat, longitude: egg.lng))
         guard meters <= 150 else { return .tooFar(meters: meters) }
         let chick = Chick.hatched(at: egg.restaurant, on: date)
+        hatchOrder = flock + [chick]
         chicks[chick.rawValue, default: 0] += 1
         hatchedAt.insert(egg.id)
         self.egg = nil

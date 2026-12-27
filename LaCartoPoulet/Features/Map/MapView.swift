@@ -20,6 +20,9 @@ struct MapView: View {
     /// Picked in another sheet or a shared link; shown once that sheet is gone, since two sheets can't overlap.
     @State private var toShow: Restaurant?
     @State private var showsConclave = false
+    @State private var showsYard = false
+    /// Where the yard opens: an invitation goes straight to the band.
+    @State private var yardStop: YardView.Stop?
     /// The app opened on a shared link: the first position fix must not pull the map away.
     @State private var openedLink = false
     @State private var centeredOnMe = false
@@ -52,6 +55,11 @@ struct MapView: View {
                     if !model.isTooFar {
                         roundButton("Liste des restos", icon: "list.bullet") { showsList = true }
                     }
+                    Button { openYard(at: nil) } label: {
+                        Image("badge-egg").resizable().scaledToFit().padding(8).modifier(RoundButton())
+                            .environment(\.colorScheme, .light)  // the drawing has navy outlines
+                    }
+                    .accessibilityLabel("La basse-cour")
                     roundButton("Mon compte", icon: account.isSignedIn ? "person.fill" : "person") { showsAccount = true }
                 }
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // bigger hides the map and overflows the circle
@@ -79,6 +87,7 @@ struct MapView: View {
         }
         .onOpenURL { url in
             if url.scheme == "lacartopoulet", url.host() == "roulette" { return RouletteRequest.shared.isPending = true }
+            if let code = Band.code(fromLink: url) { return openYard(at: .band(code: code)) }
             guard let id = Restaurant.id(fromLink: url) else { return }
             Task { await open(id) }
         }
@@ -94,6 +103,9 @@ struct MapView: View {
             ConclaveSheet(account: account, model: ConclaveModel(candidates: model.shownHere)) { id in
                 Task { await open(id) }
             }
+        }
+        .sheet(isPresented: $showsYard, onDismiss: showPicked) {
+            YardView(account: account, candidates: model.shownHere, start: yardStop, onOpen: pick)
         }
         .onChange(of: RouletteRequest.shared.isPending, initial: true) { _, isPending in
             // Siri or the widget, maybe with a sheet or the search left open: like a link, it wins.
@@ -203,7 +215,7 @@ struct MapView: View {
         .padding(.bottom, 32)
     }
 
-    private var hasSheet: Bool { showsAccount || showsList || showsConclave || selected != nil || suggestedName != nil }
+    private var hasSheet: Bool { showsAccount || showsList || showsConclave || showsYard || selected != nil || suggestedName != nil }
 
     /// Moves the map to the first position fix, once.
     private func centerOnMe() async {
@@ -357,7 +369,7 @@ struct MapView: View {
 
     /// Closes whatever sheet is open, then shows the restaurant.
     private func pick(_ restaurant: Restaurant) {
-        guard showsAccount || showsList || showsConclave || suggestedName != nil else { return show(restaurant) }
+        guard showsAccount || showsList || showsConclave || showsYard || suggestedName != nil else { return show(restaurant) }
         toShow = restaurant
         closeSheets()
     }
@@ -366,7 +378,21 @@ struct MapView: View {
         showsAccount = false
         showsList = false
         showsConclave = false
+        showsYard = false
         suggestedName = nil
+    }
+
+    /// Opens the yard, once whatever covered the map is gone.
+    private func openYard(at stop: YardView.Stop?) {
+        endSearch()
+        let wasCovered = hasSheet
+        closeSheets()
+        selected = nil
+        yardStop = stop
+        Task {
+            if wasCovered { try? await Task.sleep(for: .seconds(0.7)) }
+            showsYard = true
+        }
     }
 
     private func showPicked() {
@@ -379,9 +405,7 @@ struct MapView: View {
             Image(systemName: icon)
                 .font(.title3)
                 .foregroundStyle(Color("Ink"))
-                .frame(width: 44, height: 44)
-                .background(Color("Feather"), in: Circle())
-                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                .modifier(RoundButton())
         }
         .accessibilityLabel(label)
     }
@@ -445,6 +469,16 @@ struct MapView: View {
     private func zoom(into cluster: MapViewModel.Cluster, from region: MKCoordinateRegion) {
         let span = MapViewModel.span(opening: cluster, from: region.span)
         withAnimation { position = .region(MKCoordinateRegion(center: cluster.coordinate, span: span)) }
+    }
+}
+
+/// The white disc of the buttons over the map.
+private struct RoundButton: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(width: 44, height: 44)
+            .background(Color("Feather"), in: Circle())
+            .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
     }
 }
 

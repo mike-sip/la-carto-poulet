@@ -1,8 +1,15 @@
 import SwiftUI
 import WidgetKit
 
-/// Cocotte on the Home Screen: awake while a place last seen on the map is open, asleep otherwise. A tap starts the roulette.
 @main
+struct CocotteWidgets: WidgetBundle {
+    var body: some Widget {
+        CocotteWidget()
+        CookingLiveActivity()
+    }
+}
+
+/// Cocotte on the Home Screen: awake while a place last seen on the map is open, asleep otherwise. A tap starts the roulette.
 struct CocotteWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Cocotte", provider: Provider()) { entry in

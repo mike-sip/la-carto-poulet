@@ -141,6 +141,7 @@ struct RatingForm: View {
     /// Taps on the drumsticks: each one is felt.
     @State private var bites = 0
     @State private var pickedPhoto: PhotosPickerItem?
+    @State private var measures = false
 
     var body: some View {
         NavigationStack {
@@ -167,6 +168,9 @@ struct RatingForm: View {
                             .accessibilityLabel(tooLong ? "Commentaire trop long, 1000 caractères maximum"
                                                         : "\(model.comment.count) caractères sur 1000")
                     }
+                    Button("Mesurer le croustillant", systemImage: "waveform") { measures = true }
+                        .foregroundStyle(Color("Feet"))
+                        .buttonStyle(LinkButtonStyle())
                     photoSection
                     Button("Publier") { Task { await finish(publishing: true) } }
                         .buttonStyle(PrimaryButtonStyle(isWorking: model.isWorking))
@@ -209,6 +213,15 @@ struct RatingForm: View {
             }
         }
         .task { await model.load() }
+        .sheet(isPresented: $measures) {
+            NavigationStack {
+                CrunchView { crunch in
+                    model.comment = crunch.added(to: model.comment)
+                    measures = false
+                }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { measures = false } } }
+            }
+        }
     }
 
     /// Five tappable drumsticks, read by VoiceOver as one adjustable control.

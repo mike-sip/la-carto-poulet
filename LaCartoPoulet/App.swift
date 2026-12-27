@@ -1,9 +1,12 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct LaCartoPouletApp: App {
     @State private var account = AccountViewModel()
     @State private var favorites = FavoritesViewModel()
+
+    init() { UNUserNotificationCenter.current().delegate = LoudNotifications.shared }
 
     var body: some Scene {
         WindowGroup {
