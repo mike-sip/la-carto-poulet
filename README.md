@@ -38,6 +38,19 @@ Les réponses Overpass sont gardées en cache dans `data/osm/`, un fichier par r
 
 Les codes de connexion envoyés en local s'affichent dans Mailpit : http://127.0.0.1:54324.
 
+## La boucle d'amélioration
+
+`make loop` cherche une amélioration (UI/UX, existant ou nouvelle feature), la code dans un dossier à part, la vérifie et ouvre une PR. Il faut `claude` et `gh` connectés sur le Mac. Conception : [tasks/loop-design.md](tasks/loop-design.md).
+
+```sh
+make loop-dry      # affiche les idées, ne code rien
+make loop          # un passage complet, 90 minutes maximum
+make loop-status   # PR en attente, journal, idées à décider
+make loop-on       # un passage chaque nuit à 2 h ; make loop-off pour couper
+```
+
+Commente une PR pour demander un changement : le passage suivant s'en occupe. Ferme-la en disant pourquoi pour que l'idée ne revienne pas. À trois PR ouvertes, la boucle n'en ajoute plus.
+
 ## Sign in with Apple (réglages à faire une fois)
 
 L'app envoie à Supabase le jeton d'identité d'Apple (connexion native iOS). Apple exige aussi qu'une suppression de compte révoque ses jetons : la fonction `supabase/functions/apple-token` garde le jeton à la connexion et le révoque juste avant la suppression. Réglages manuels, dans cet ordre :

@@ -1,0 +1,1 @@
+**Nouvelle feature.** Petite, et utile pour trouver, choisir ou noter un resto. L'app a déjà beaucoup de jeux autour de Cocotte : n'en ajoute pas un de plus sans raison solide. Elle doit marcher avec les données déjà envoyées par le serveur ou gardées sur le téléphone.
