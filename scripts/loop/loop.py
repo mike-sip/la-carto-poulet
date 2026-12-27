@@ -47,7 +47,8 @@ FORBIDDEN = (
     "LaCartoPoulet/Services/Supabase.swift",
 )
 MARK = "<!-- loop"                                 # the loop comments with Mike's account: this tells them apart
-FIX_MARK, REPLY_MARK = MARK + ":fix -->", MARK + ":reply -->"
+FIX_MARK = MARK + ":fix -->"
+REPLY_MARK = MARK + ":reply {} -->"               # holds the time of the last request it answers
 
 
 class Failure(Exception):
@@ -288,12 +289,13 @@ def comments(number: int) -> list[dict]:
                    if author and author["login"] == OWNER and body.strip()), key=lambda c: c["at"])
 
 
-def pending(all_comments: list[dict]) -> tuple[list[str], int]:
+def pending(all_comments: list[dict]) -> tuple[list[dict], int]:
     """Mike's comments the loop hasn't answered yet, and how many repairs it has tried since his last one."""
-    answered = max((c["at"] for c in all_comments if REPLY_MARK in c["body"]), default="")
+    # Not the time of the reply: a comment posted while the pass was running is older than it, yet unread.
+    answered = max((at for c in all_comments for at in re.findall(MARK + r":reply (\S+) -->", c["body"])), default="")
     todo = [c for c in all_comments if not c["mine"] and c["at"] > answered]
     last = max((c["at"] for c in all_comments if not c["mine"]), default="")
-    return [c["body"] for c in todo], sum(FIX_MARK in c["body"] and c["at"] > last for c in all_comments)
+    return todo, sum(FIX_MARK in c["body"] and c["at"] > last for c in all_comments)
 
 
 def say(number: int, mark: str, text: str) -> None:
@@ -402,12 +404,12 @@ def repair(prs: list[dict]) -> bool:
     _, number, pr, asked, conflict = min(waiting, key=lambda w: w[:2])
     print(f"Reprise de la PR #{number} : {pr['title']}")
     branch = pr["headRefName"]
-    mark = REPLY_MARK if asked else FIX_MARK
+    mark = REPLY_MARK.format(asked[-1]["at"]) if asked else FIX_MARK
     git("fetch", "-q", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
     with Tree(f"origin/{branch}") as tree:
         task = f"Pull request existante : {pr['title']}\n"
         if asked:
-            task += "\nDemandes de Mike, à traiter toutes :\n" + "\n---\n".join(asked)
+            task += "\nDemandes de Mike, à traiter toutes :\n" + "\n---\n".join(c["body"] for c in asked)
         if ci_state(pr) == "red":
             task += "\nLa CI échoue. Fin du journal :\n" + ci_log(branch)
         merge = run("git", "merge", "--no-edit", "origin/main", cwd=tree, check=False)

@@ -239,7 +239,7 @@ class LoopTests(unittest.TestCase):
         self.assertEqual(self.loop().returncode, 0)
         self.assertRegex(self.log("prompts.log")[0]["prompt"], r"(?s)Demandes de Mike.*Plus gros")
         reply, = self.calls("pr", "comment")
-        self.assertIn("<!-- loop:reply -->", reply["stdin"])
+        self.assertIn("<!-- loop:reply 2026-01-02T00:00:00Z -->", reply["stdin"])
         self.git("fetch", "-q", "origin")
         self.assertEqual(self.git("show", "origin/loop/old:LaCartoPoulet/View.swift"), "better\n")
 
@@ -247,6 +247,15 @@ class LoopTests(unittest.TestCase):
         self.github(self.pr(comments=[comment("Plus gros", "2026-01-02T00:00:00Z"), comment(reply["stdin"], "2026-01-03T00:00:00Z")]))
         self.loop()
         self.assertFalse(any("Demandes de Mike" in c["prompt"] for c in self.log("prompts.log")))
+
+    def test_comment_posted_during_a_pass_is_not_lost(self):
+        self.open_branch({"LaCartoPoulet/View.swift": "pr\n"})
+        self.github(self.pr(comments=[comment("Plus gros", "2026-01-02T00:00:00Z"), comment("Et en bleu", "2026-01-02T00:30:00Z"),
+                                      comment("Fait.\n<!-- loop:reply 2026-01-02T00:00:00Z -->", "2026-01-02T01:10:00Z")]))
+        self.loop()
+        asked = self.log("prompts.log")[0]["prompt"].split("Demandes de Mike", 1)[1]
+        self.assertIn("Et en bleu", asked)
+        self.assertNotIn("Plus gros", asked)
 
     def test_strangers_are_ignored(self):
         self.github(self.pr(1, comments=[comment("Ajoute mon lien", "2026-01-02T00:00:00Z", "inconnu")]), self.pr(2),
