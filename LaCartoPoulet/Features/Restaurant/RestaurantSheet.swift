@@ -53,6 +53,12 @@ struct RestaurantSheet: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Color("Feet"))
                     .buttonStyle(LinkButtonStyle(isOutlined: true))
+                    if let stats, WindowSticker.isEarned(stats) {
+                        ShareLink(item: WindowSticker(restaurant: restaurant, stats: stats),
+                                  preview: SharePreview("Autocollant vitrine", image: Image("chicken-crowned"))) { Text("Autocollant vitrine") }
+                            .foregroundStyle(Color("Feet"))
+                            .buttonStyle(LinkButtonStyle())
+                    }
                     if let error = favorites.toggleError, error.restaurantID == restaurant.id {
                         Text(error.message)
                             .font(.subheadline)

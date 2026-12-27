@@ -43,6 +43,8 @@ targets:
         UIAppFonts: [Shrikhand-Regular.ttf]
         NSLocationWhenInUseUsageDescription: "Ta position sert à te montrer les restos poulet autour de toi, et à faire éclore ton œuf au resto. Elle n'est jamais envoyée ni enregistrée."
         NSCameraUsageDescription: "L'appareil photo sert à poser Cocotte sur ta table. Les images restent sur ton iPhone."
+        NSMicrophoneUsageDescription: "Le micro sert au Croustimètre : il écoute ton poulet croustiller pendant 5 secondes. Le son n'est ni enregistré ni envoyé."
+        NSSupportsLiveActivities: true  # the kitchen timer on the Lock Screen
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true  # local Supabase over http during development
         SupabaseURL: $(SUPABASE_URL)
@@ -59,6 +61,7 @@ targets:
       - LaCartoPouletWidget
       - LaCartoPoulet/Models/NearbyPlaces.swift
       - LaCartoPoulet/Models/OpeningHours.swift
+      - LaCartoPoulet/Models/CookingActivity.swift
       - LaCartoPoulet/Assets.xcassets
     entitlements:
       path: LaCartoPouletWidget/LaCartoPouletWidget.entitlements

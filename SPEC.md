@@ -117,6 +117,14 @@ Secondary text uses `InkSoft`: the system `.secondary` is only 3.2–3.4:1 on wh
 - **Rétro du poulet** (v1.5): my year in one picture to share, from my own ratings.
 - **Cocotte at the table** (v1.5): augmented reality, she stands next to the plate and the photo can be shared. The camera is asked for only when this screen opens, and no image leaves the phone unless shared. Hidden on devices without AR.
 - **Outside the app** (v1.5): a widget where Cocotte sleeps or wakes with the places last seen on the map, and an App Shortcut that starts the roulette, for Siri and the Action button.
+- **La basse-cour** (v1.6): the bird button on the map opens it. Beyond finding a place, it is everything around chicken: my birds in 3D, then the five activities below.
+  - **My birds:** every hatched chick lives there, in 3D. Bird n eats every place I rated from the nth on, so ratings make the flock grow without anything to store: chick, pullet from 3 meals, hen from 8. Its plumage is the style of the nth place. At most 12 birds are drawn.
+- **Croustimètre** (v1.6): bite near the microphone for 5 seconds, get a score out of 100, from "Éponge" to "Séisme". It counts sharp, high-pitched bursts above the room's own noise. A game, not a measure. The sound is analysed on the phone and never saved or sent. The score can be shared as a picture, or added to the comment of a rating.
+- **Cocotte en cuisine** (v1.6): weight and way of cooking give a time; a timer runs on the Lock Screen (Live Activity) and local notifications say when to baste and when it is done. Times are a guide: the app always asks to check 74 °C at the thickest part. These are the app's only notifications, and permission is asked when the first timer starts.
+- **La Tournée** (v1.6): three open places within a 2.5 km walk, drawn from the displayed area. "J'y suis" checks each one within 150 m, on the phone, like the egg. Kept on the phone.
+- **La Bande** (v1.6): up to 12 friends share a carnet: who tasted what, where they disagree (2 drumsticks apart or more), and the "Bec d'or" for the most places rated this month. One band per user, joined with a link (`docs/bande.html`). Band names come from a fixed list, so there is nothing to moderate. Members see only what is already public, minus the people they blocked.
+- **La Coupe de France du poulet** (v1.6): eight cities a month, drawn among the 16 with the most places, knocked out by votes from the app or `docs/coupe.html`. Quarter-finals from the 1st, semi-finals from the 8th, final from the 15th, champion from the 22nd. A tie goes to the city with more places. Votes are anonymous (a random id per phone or browser), so a determined fan can cheat: accepted, nothing depends on the result.
+- **Window sticker** (v1.6): a place that wears the crown (4 drumsticks, 3 ratings) has "Autocollant vitrine" on its sheet: a picture to print, with a QR code to its page.
 - **Carnet:** one ink stamp per rated restaurant, grouped by city: `Comb` for fast food, `Feet` with a notched edge for restaurants, tilted a little. Badges are drawings, grey until earned.
 - **Tone:** casual, using "tu", chicken words in titles ("Alors, ce poulet ?", "Rejoins le poulailler", "Pas un poulet à l'horizon"). Errors stay plain and say what to do. No ALL CAPS labels, no "→" in buttons, no "A · B" meta strings.
 - **Rejected:** orange/terracotta accent, cream background, cards with soft shadows, gradients.
@@ -177,6 +185,8 @@ LaCartoPoulet/            → Xcode app target (SwiftUI)
   Features/Restaurant/    → detail sheet, rating list, rating form, report/block
   Features/Cocotte/       → 3D mascot, her lines, the roulette, egg and chicks, AR, App Shortcut
   Features/Conclave/      → group vote on three places
+  Features/Yard/          → la basse-cour: 3D birds, and the way to the activities
+  Features/Crunch/, Kitchen/, Tour/, Band/, Cup/ → one activity each
   Features/Account/       → email sign-in, account deletion
   Services/               → Supabase client, repositories
   Models/                 → Restaurant, Rating
@@ -197,6 +207,8 @@ restaurants (id, osm_id unique, name, kind ('fast_food'|'restaurant'), address, 
 restaurant_info (view: one restaurant with everything its sheet shows)
 conclaves (id, creator_id, …), conclave_choices, conclave_votes: no API access, only through create_/get_/vote_/close_conclave
 
+bands (id, name (index in the app's list), code), band_members (one band per user): only through create_/join_/leave_/my_band
+cup_teams (month, seed, city), cup_votes: only through get_cup/vote_cup
 my_tastings (view: restaurants I rated, with their cuisine)
 city_ranking(p_city) (function: top 10 by number of rated restaurants, plus me; signed-in users only)
 ratings     (id, restaurant_id → restaurants, user_id → auth.users, stars 1..5, comment ≤ 1000 chars,
@@ -275,6 +287,8 @@ All criteria are met, and the app is approved by Apple on the App Store.
 - UI: native iOS + brand touch; ratings shown as drumsticks 🍗 1–5 (custom icon, accessible); no brand assets exist, so the spec defines palette, icon direction and tone.
 - Living chickens (2026-12-23): sleeping and crowned markers, hatching nests, stamps in the carnet and the eaten drumstick. The crown needs 3 ratings so that one fan isn't enough, hence `rating_count` in `restaurants_in_bbox` (migration 0019); without it the app simply shows no crown. The city ranking moved to its own screen behind each city's "Classement".
 - Cocotte's games (2026-12-25): conclave, egg and chicks, world tour, weekly challenge, year picture, Cocotte at the table, widget and App Shortcut (migrations 0020 and 0021). One chick per place, or staying at one table would fill the collection. The widget reads the 30 places last loaded on the map from the app group `group.fr.lacartopoulet.app`; it downloads nothing. The page `docs/conclave.html` must be online before the app that links to it.
+
+- Beyond the map (2026-12-27): la basse-cour and its activities, the window sticker (migrations 0022 and 0023). No scheduled job for the cup: the first visit of a month draws the cities and winners are counted from the votes. The pages `docs/bande.html` and `docs/coupe.html` must be online before the app that links to them.
 
 ## Open Questions
 

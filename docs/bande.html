@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rejoins ma bande – La Carto'Poulet</title>
+<meta property="og:title" content="Rejoins ma bande de mangeurs de poulet">
+<meta property="og:description" content="Un carnet commun, vos restos et vos désaccords, dans La Carto'Poulet.">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 16px; padding: 24px; box-sizing: border-box;
+         text-align: center; font: 18px/1.5 system-ui, sans-serif; background: #ffc83d; color: #14213d; }
+  h1 { margin: 0; }
+  p { margin: 0; }
+  a:not([hidden]) { display: block; padding: 14px 24px; border-radius: 12px; font-weight: 600; text-decoration: none; }
+  #open { background: #b3261e; color: #fff; }
+  #store { border: 2px solid #14213d; color: #14213d; }
+</style>
+</head>
+<body>
+<h1>La Carto'Poulet</h1>
+<p>On t'invite dans une bande de mangeurs de poulet.</p>
+<p id="code" hidden></p>
+<a id="open" hidden>Rejoindre dans l'app</a>
+<a id="store" href="https://apps.apple.com/fr/app/id6826685589">Télécharger l'app iPhone</a>
+<script>
+  // Hex only: the code comes from the link.
+  const code = (new URLSearchParams(location.search).get("code") || "").toUpperCase();
+  if (/^[0-9A-F]{10}$/.test(code)) {
+    const open = document.getElementById("open"), text = document.getElementById("code");
+    open.href = "lacartopoulet://bande/" + code;
+    text.textContent = "Code de la bande : " + code;
+    open.hidden = text.hidden = false;
+  }
+</script>
+</body>
+</html>

@@ -200,7 +200,7 @@ final class CocotteNode: SCNNode {
         return half
     }
 
-    private static func ball(_ radius: CGFloat, _ color: String, at position: SCNVector3,
+    static func ball(_ radius: CGFloat, _ color: String, at position: SCNVector3,
                              scale: SCNVector3 = SCNVector3(1, 1, 1), outlined: Bool = true) -> SCNNode {
         let sphere = SCNSphere(radius: radius)
         sphere.segmentCount = 24
@@ -237,7 +237,7 @@ final class CocotteNode: SCNNode {
     }
 
     /// The shape in one of the app's light colours (the chickens keep them in dark mode), with the logo's navy outline.
-    private static func solid(_ shape: SCNGeometry, _ color: String, outlined: Bool = true) -> SCNNode {
+    static func solid(_ shape: SCNGeometry, _ color: String, outlined: Bool = true) -> SCNNode {
         let paint = SCNMaterial()
         paint.lightingModel = .physicallyBased
         paint.diffuse.contents = light(color)

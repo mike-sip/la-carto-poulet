@@ -75,7 +75,7 @@ struct EggCard: View {
     }
 
     /// The first precise fix, or the best one after 10 seconds.
-    private static func location() async -> CLLocation? {
+    static func location() async -> CLLocation? {
         let status = CLLocationManager().authorizationStatus
         guard status == .authorizedWhenInUse || status == .authorizedAlways else { return nil }
         return await withTaskGroup(of: CLLocation?.self) { group in

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Coupe de France du poulet – La Carto'Poulet</title>
+<meta property="og:title" content="La Coupe de France du poulet">
+<meta property="og:description" content="Huit villes, une seule capitale du poulet. Défends la tienne en un geste.">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; padding: 24px; box-sizing: border-box;
+         text-align: center; font: 18px/1.5 system-ui, sans-serif; background: #ffc83d; color: #14213d; }
+  main { display: grid; gap: 16px; width: min(100%, 420px); }
+  h1, p { margin: 0; overflow-wrap: anywhere; }
+  #choices { display: grid; gap: 24px; }
+  section { display: grid; gap: 8px; }
+  h2 { margin: 0; font-size: 18px; }
+  #choices button { font: inherit; color: inherit; text-align: left; padding: 14px 16px; border-radius: 12px;
+                    border: 2px solid #14213d; background: #fff; cursor: pointer; }
+  #choices button[aria-pressed=true] { background: #14213d; color: #fff; }
+  #choices button:disabled { cursor: default; }
+  #choices strong, #choices span { display: block; overflow-wrap: anywhere; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #1f4fd8; outline-offset: 3px; }
+  a { display: block; padding: 14px 24px; border-radius: 12px; font-weight: 600; text-decoration: none; }
+  a[hidden] { display: none; }
+  #open { background: #b3261e; color: #fff; }
+  #store { border: 2px solid #14213d; color: #14213d; }
+</style>
+</head>
+<body>
+<main>
+  <h1>La Coupe de France du poulet</h1>
+  <p id="status" role="status">Les villes entrent sur le terrain…</p>
+  <div id="choices"></div>
+  <a id="store" href="https://apps.apple.com/fr/app/id6826685589">Télécharger l'app iPhone</a>
+</main>
+<script>
+  // The publishable key is public by design: it ships in the app too, and row-level security does the guarding.
+  let api = "https://tnkkgcyeokiuxjtrnyfr.supabase.co", key = "sb_publishable__Z30VZUIiotfcbCsg5vmaA_sOYqKITe";
+  const params = new URLSearchParams(location.search), $ = (x) => document.getElementById(x);
+  if (["localhost", "127.0.0.1"].includes(location.hostname) && params.get("key")) {  // local Supabase, for tests
+    api = "http://127.0.0.1:54321"; key = params.get("key");
+  }
+  const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+  async function rpc(name, body) {
+    const answer = await fetch(`${api}/rest/v1/rpc/${name}`, {
+      method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!answer.ok) throw Object.assign(new Error(name), { code: (await answer.json().catch(() => ({}))).code });
+    return answer.status === 204 ? null : answer.json();
+  }
+
+  // A private window may refuse storage: the vote still counts, it just can't be changed after a reload.
+  const memory = {};
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return memory[k]; } },
+                  set: (k, v) => { memory[k] = v; try { localStorage.setItem(k, v); } catch {} } };
+  function voter() {
+    let mine = store.get("voter");
+    if (!uuid.test(mine || "")) {
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+      mine = [...b].map((x) => x.toString(16).padStart(2, "0")).join("").replace(/(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+      store.set("voter", mine);
+    }
+    return mine;
+  }
+
+  const names = ["Quarts de finale", "Demi-finales", "Finale"];
+  let busy = false;
+
+  function show(cup) {
+    const last = cup.matches[cup.matches.length - 1], end = new Date(cup.ends_at);
+    const day = (date) => date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+    if (cup.round === 4) {
+      const [a, b] = last.teams, champion = b.votes > a.votes || (a.votes === b.votes && b.seed < a.seed) ? b : a;
+      $("status").textContent = (a.votes + b.votes ? `${champion.city} est la capitale du poulet ce mois-ci !` : "Personne n'a voté en finale.")
+        + ` Prochaine coupe le ${day(end)}.`;
+      return $("choices").replaceChildren();
+    }
+    $("status").textContent = `${names[cup.round - 1]} : touche ta ville. Vote jusqu'au ${day(new Date(end - 1000))} inclus.`;
+    const focused = document.activeElement?.id;
+    $("choices").replaceChildren(...cup.matches.filter((m) => m.round === cup.round).map((m) => {
+      const section = document.createElement("section"), title = document.createElement("h2");
+      title.textContent = m.teams.map((t) => t.city).join(" contre ");
+      const slot = `cup-${cup.month}-${m.round}-${m.match}`, mine = Number(store.get(slot));
+      section.append(title, ...m.teams.map((t) => {
+        const button = document.createElement("button"), name = document.createElement("strong"), count = document.createElement("span");
+        name.textContent = t.city;
+        count.textContent = t.votes === 0 ? "Aucun vote" : t.votes === 1 ? "1 vote" : `${t.votes} votes`;
+        button.id = `${slot}-${t.seed}`;
+        button.append(name, count);
+        button.setAttribute("aria-pressed", t.seed === mine);
+        button.onclick = () => vote(m.match, t.seed, slot);
+        return button;
+      }));
+      return section;
+    }));
+    if (focused) document.getElementById(focused)?.focus();
+  }
+
+  async function refresh() {
+    if (busy) return;
+    try {
+      const cup = await rpc("get_cup", {});
+      if (busy) return;  // a vote started meanwhile: its own refresh is newer
+      if (cup) show(cup); else $("status").textContent = "Pas de coupe ce mois-ci.";
+    } catch { $("status").textContent = "Pas de réseau. Nouvel essai dans quelques secondes."; }
+  }
+
+  async function vote(match, seed, slot) {
+    if (busy) return;
+    busy = true;
+    let problem;
+    try {
+      await rpc("vote_cup", { p_match: match, p_voter: voter(), p_seed: seed });
+      store.set(slot, String(seed));
+    } catch (error) {
+      problem = error.code === "54000" ? "Ce match a déjà fait le plein de votes."
+        : ["55000", "22023"].includes(error.code) ? null  // the round just ended: the refresh shows the next one
+        : "Ton vote n'est pas parti. Vérifie ta connexion et réessaie.";
+    }
+    busy = false;
+    await refresh();
+    if (problem) $("status").textContent = problem;
+  }
+
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 15000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>
