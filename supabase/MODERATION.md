@@ -91,6 +91,25 @@ Pour chaque bon resto, vérifie qu'il existe (Google Maps, son site), puis ajout
 delete from public.suggestions where id = 123;
 ```
 
+## 6. Les infos fausses
+
+Signalées avec « Une info est fausse ? » sur la fiche d'un resto.
+
+```sql
+select re.id, re.name, re.address, re.city, pr.reason, count(*) as signalements, 'https://www.openstreetmap.org/' || re.osm_id as osm
+from public.place_reports pr join public.restaurants re on re.id = pr.restaurant_id
+group by re.id, pr.reason
+order by signalements desc, re.name;
+```
+
+`closed` : fermé pour de bon. `hours` : horaires. `address` : adresse. `contact` : téléphone ou site web. `no_chicken` : pas de poulet.
+
+Vérifie (site du resto, téléphone), puis corrige la fiche avec le lien `osm`. La correction arrive dans l'app à l'import du mois suivant. **Ne supprime jamais le resto dans la base :** ses avis partiraient avec lui, et l'import le recréerait. Ensuite, efface les signalements traités :
+
+```sql
+delete from public.place_reports where restaurant_id = 123;
+```
+
 ## Pour une demande RGPD
 
 Si quelqu'un écrit à `contact@` pour récupérer ses données, cherche son compte par email :

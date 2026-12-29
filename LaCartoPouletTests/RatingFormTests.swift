@@ -7,6 +7,7 @@ final class FakeRatingRepository: RatingRepository, @unchecked Sendable {
     var mine: MyRating?
     var failure: Error?
     var uploadFailure: Error?
+    var loadFailure: Error?
     var saved: [(id: Int?, stars: Int, comment: String?, photoPath: String?)] = []
     var deleted: [Int] = []
     var uploaded: [Data] = []
@@ -14,7 +15,10 @@ final class FakeRatingRepository: RatingRepository, @unchecked Sendable {
 
     func ratings(for restaurantID: Int) async throws -> [Rating] { [] }
     func stats(for restaurantID: Int) async throws -> RatingStats? { nil }
-    func myRating(for restaurantID: Int) async throws -> MyRating? { mine }
+    func myRating(for restaurantID: Int) async throws -> MyRating? {
+        if let loadFailure { throw loadFailure }
+        return mine
+    }
     func save(id: Int?, restaurantID: Int, stars: Int, comment: String?, photoPath: String?) async throws {
         if let failure { throw failure }
         saved.append((id, stars, comment, photoPath))
@@ -88,6 +92,46 @@ private let bigPicture = UIGraphicsImageRenderer(size: CGSize(width: 4000, heigh
         #expect(repo.saved[0].id == 42 && repo.saved[0].stars == 4)
         #expect(await model.delete())
         #expect(repo.deleted == [42])
+    }
+
+    @Test func draftWrittenSignedOutSurvivesTheSignIn() async {
+        let repo = FakeRatingRepository()
+        let model = RatingFormModel(restaurantID: 1, repository: repo, stars: 4)
+        await model.load(signedIn: false)
+        model.comment = "Les tenders"
+        #expect(model.canPublish && model.isDraft)
+        #expect(await model.publish() == false)  // my previous rating is still unknown
+        #expect(repo.saved.isEmpty)
+        await model.load()
+        #expect(!model.isUnchecked)
+        #expect(model.existing == nil && model.comment == "Les tenders")
+        #expect(await model.publish())
+        #expect(repo.saved[0].id == nil && repo.saved[0].stars == 4 && repo.saved[0].comment == "Les tenders")
+    }
+
+    @Test func draftWinsOverMyPreviousRatingButKeepsItsPhoto() async {
+        let repo = FakeRatingRepository()
+        repo.mine = MyRating(id: 42, stars: 2, comment: "Bof", photoPath: "me/old.jpg")
+        let model = RatingFormModel(restaurantID: 1, repository: repo, stars: 5)
+        await model.load(signedIn: false)
+        model.comment = "Bien mieux"
+        await model.load()
+        #expect(model.existing?.id == 42 && model.stars == 5 && model.comment == "Bien mieux")
+        #expect(await model.publish())
+        #expect(repo.saved[0].id == 42 && repo.saved[0].photoPath == "me/old.jpg")
+    }
+
+    @Test func failedLoadAfterTheSignInKeepsTheDraftAndBlocksPublishing() async {
+        let repo = FakeRatingRepository()
+        let model = RatingFormModel(restaurantID: 1, repository: repo, stars: 4)
+        await model.load(signedIn: false)
+        model.comment = "Les tenders"
+        repo.loadFailure = URLError(.notConnectedToInternet)
+        await model.load()
+        #expect(!model.canPublish && model.error != nil && model.comment == "Les tenders")
+        repo.loadFailure = nil
+        await model.load()
+        #expect(model.canPublish && model.comment == "Les tenders")
     }
 
     @Test func failureKeepsTheFormFilled() async {

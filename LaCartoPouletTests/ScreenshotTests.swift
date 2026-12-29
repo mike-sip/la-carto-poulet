@@ -30,7 +30,20 @@ struct ScreenshotTests {
             let repository = FakeRatingRepository()
             repository.mine = MyRating(id: 1, stars: 4, comment: "Peau croustillante, frites maison.")
             return RatingForm(restaurant: Self.place, model: RatingFormModel(restaurantID: 1, repository: repository))
+                .environment(Self.signedIn())
         }
+    }
+
+    @Test func placeReport() async throws {
+        try await shoot("info-fausse") {
+            PlaceReportSheet(restaurant: Self.place, account: Self.signedIn(), repository: SupabaseRestaurantRepository())
+        }
+    }
+
+    private static func signedIn() -> AccountViewModel {
+        let auth = FakeAuthService()
+        auth.signedInEmail = "poulette@example.com"
+        return AccountViewModel(auth: auth)
     }
 
     @Test func carnet() async throws {

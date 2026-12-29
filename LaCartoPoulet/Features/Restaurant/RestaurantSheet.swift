@@ -20,6 +20,7 @@ struct RestaurantSheet: View {
     @State private var signsIn = false
     @State private var invitesCocotte = false
     @State private var reporting: Rating?
+    @State private var reportsPlace = false
     @State private var blocking: Rating?
     /// What I just published, for Cocotte's reaction.
     @State private var published: (stars: Int, isGolden: Bool)?
@@ -75,6 +76,11 @@ struct RestaurantSheet: View {
                         .padding(.horizontal, 16)
                 }
                 PracticalInfo(restaurant: details ?? restaurant).padding(.horizontal, 16)
+                Button("Une info est fausse ?") { reportsPlace = true }
+                    .font(.subheadline)
+                    .foregroundStyle(Color("Feet"))
+                    .buttonStyle(LinkButtonStyle())
+                    .padding(.horizontal, 16)
                 list.padding(.horizontal, 16)
             }
         }
@@ -82,20 +88,19 @@ struct RestaurantSheet: View {
         .task { await load() }
         .task { details = try? await restaurants.restaurant(id: restaurant.id) }
         .sheet(item: $form) { request in
-            // Signed out, the same sheet signs in first, then turns into the form.
-            if account.isSignedIn {
-                RatingForm(restaurant: restaurant,
-                           model: RatingFormModel(restaurantID: restaurant.id, repository: repository,
-                                                  stars: request.stars)) { stars in
-                    published = stars.map { ($0, Roulette.reward(restaurant.id)) }
-                    if stars != nil { onPublished() }
-                    Task { await load() }
-                }
-            } else {
-                AccountView(model: account)
+            // Signed out too: the form asks to sign in when publishing.
+            RatingForm(restaurant: restaurant,
+                       model: RatingFormModel(restaurantID: restaurant.id, repository: repository,
+                                              stars: request.stars)) { stars in
+                published = stars.map { ($0, Roulette.reward(restaurant.id)) }
+                if stars != nil { onPublished() }
+                Task { await load() }
             }
         }
         .fullScreenCover(isPresented: $invitesCocotte) { TableCocotte() }
+        .sheet(isPresented: $reportsPlace) {
+            PlaceReportSheet(restaurant: restaurant, account: account, repository: restaurants)
+        }
         .sheet(isPresented: $signsIn) { AccountView(model: account) }
         .sheet(item: $reporting, onDismiss: { Task { await load() } }) { rating in
             if account.isSignedIn {
@@ -145,7 +150,7 @@ struct RestaurantSheet: View {
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 FavoriteButton(isOn: favorites.isFavorite(restaurant.id)) {
-                    // Signed out, the heart opens sign-in, like "Donner mon avis".
+                    // Signed out, the heart opens sign-in.
                     if account.isSignedIn { Task { await favorites.toggle(restaurant) } } else { signsIn = true }
                 }
                 .disabled(favorites.pending.contains(restaurant.id))

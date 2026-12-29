@@ -192,7 +192,7 @@ struct MapView: View {
             if model.isTooFar {
                 pill("Zoome pour voir les restos")
             } else if model.shown.isEmpty && !model.restaurants.isEmpty {
-                pill("Aucun resto « \(model.filter.rawValue) » ici")
+                pill("Aucun resto connu ici pour : \(model.filterNames)")
             } else if model.isEmptyArea && !model.failed && isCocotteMuted {
                 pill("Aucun resto poulet ici. Déplace la carte !")  // otherwise Cocotte says it
             } else if model.isLoading {
@@ -266,24 +266,28 @@ struct MapView: View {
     private var filterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                chip("Tous", isOn: model.filters.isEmpty, action: model.clearFilters)
                 ForEach(MapViewModel.Filter.allCases) { filter in
-                    let isOn = model.filter == filter
-                    Button { model.filter = filter } label: {
-                        Text(filter.rawValue)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color(isOn ? "Feather" : "Ink"))
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 34)
-                            .background(Color(isOn ? "Ink" : "Feather"), in: Capsule())
-                            .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
-                            .frame(minHeight: 44)  // taller than the chip, for the tap target
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                    chip(filter.rawValue, isOn: model.filters.contains(filter)) { model.toggle(filter) }
                 }
             }
         }
         .scrollClipDisabled()
+    }
+
+    private func chip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color(isOn ? "Feather" : "Ink"))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 34)
+                .background(Color(isOn ? "Ink" : "Feather"), in: Capsule())
+                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                .frame(minHeight: 44)  // taller than the chip, for the tap target
+                .contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private var searchResults: some View {

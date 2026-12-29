@@ -4,7 +4,7 @@ title: Confidentialité – La Carto'Poulet
 
 # Politique de confidentialité
 
-*Dernière mise à jour : 27 décembre 2026*
+*Dernière mise à jour : 29 décembre 2026*
 
 La Carto'Poulet est une app iPhone qui montre les restos poulet de France, outre-mer compris, et permet de les noter. Elle est éditée par Mike SIP, à titre personnel. Cette page explique quelles données l'app utilise, et pourquoi.
 
@@ -52,6 +52,7 @@ Pour noter un resto, tu crées un compte. On enregistre alors :
 | Tes signalements | Masquer les commentaires signalés 3 fois et les faire vérifier | L'administrateur |
 | Les utilisateurs que tu bloques | Cacher leurs avis pour toi | Personne d'autre que toi |
 | Tes suggestions de restos (nom, adresse, note) | Ajouter les restos manquants à OpenStreetMap | L'administrateur |
+| Les infos fausses que tu signales sur un resto (le resto et le motif) | Corriger OpenStreetMap | L'administrateur |
 | Ta bande, si tu en rejoins une | Réunir vos restos notés dans un carnet commun | Les membres de ta bande (12 au maximum) : ton pseudo, tes restos et tes notes |
 | Tes restos favoris | Te les montrer dans Mon compte | Personne d'autre que toi |
 
@@ -67,7 +68,7 @@ Les échanges entre l'app et ces services sont chiffrés (HTTPS).
 
 ## Combien de temps
 
-Tes données sont gardées tant que ton compte existe. Tu peux supprimer ton compte depuis l'app, dans **Mon compte → Supprimer mon compte**. Ton email, ton pseudo, ton jeton Apple (révoqué auprès d'Apple), tes avis et leurs photos, tes signalements, tes blocages, tes suggestions, tes favoris et ta place dans une bande sont alors effacés tout de suite et définitivement.
+Tes données sont gardées tant que ton compte existe. Tu peux supprimer ton compte depuis l'app, dans **Mon compte → Supprimer mon compte**. Ton email, ton pseudo, ton jeton Apple (révoqué auprès d'Apple), tes avis et leurs photos, tes signalements, tes blocages, tes suggestions, les infos fausses que tu as signalées, tes favoris et ta place dans une bande sont alors effacés tout de suite et définitivement.
 
 ## Tes droits
 

@@ -19,6 +19,10 @@ import SwiftUI
     private(set) var photoPath: String?
     private(set) var existing: MyRating?
     private(set) var isLoaded = false
+    /// Started signed out: my previous rating here, if any, only shows up after the sign-in.
+    private(set) var isDraft = false
+    /// The draft was not compared with my previous rating yet: publishing now could try to add a second one.
+    private(set) var isUnchecked = false
     private(set) var isWorking = false
     private(set) var isPreparingPhoto = false
     private(set) var error: String?
@@ -41,21 +45,30 @@ import SwiftUI
     var hasPhoto: Bool { newPhoto != nil || photoPath != nil }
     var photoURL: URL? { photoPath.flatMap(repository.photoURL) }
 
-    func load() async {
+    /// Called again after a sign-in from the form: what I typed wins over my previous rating.
+    func load(signedIn: Bool = true) async {
+        guard signedIn else {
+            isDraft = true
+            isUnchecked = true
+            isLoaded = true
+            return
+        }
+        isLoaded = false
         await run {
             existing = try await repository.myRating(for: restaurantID)
             if let existing {
                 if stars == 0 { stars = existing.stars }
-                comment = existing.comment ?? ""
+                if comment.isEmpty { comment = existing.comment ?? "" }
                 photoPath = existing.photoPath
             }
+            isUnchecked = false
             isLoaded = true
         }
     }
 
     /// True once saved; on failure the form keeps what I typed and shows the error.
     func publish() async -> Bool {
-        guard canPublish else { return false }
+        guard canPublish, !isUnchecked else { return false }
         let text = comment.trimmingCharacters(in: .whitespacesAndNewlines)
         return await run {
             var path = photoPath
@@ -142,6 +155,8 @@ struct RatingForm: View {
     @State private var bites = 0
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var measures = false
+    @State private var signsIn = false
+    @Environment(AccountViewModel.self) private var account
 
     var body: some View {
         NavigationStack {
@@ -153,6 +168,10 @@ struct RatingForm: View {
                     if model.existing?.hidden == true {
                         Label("Ton avis a été masqué après des signalements. Modifie-le ou supprime-le.",
                               systemImage: "eye.slash")
+                            .font(.subheadline)
+                    }
+                    if model.isDraft && model.existing != nil {
+                        Label("Tu as déjà un avis ici. Publier le remplace par celui-ci.", systemImage: "info.circle")
                             .font(.subheadline)
                     }
                     picker
@@ -172,7 +191,11 @@ struct RatingForm: View {
                         .foregroundStyle(Color("Feet"))
                         .buttonStyle(LinkButtonStyle())
                     photoSection
-                    Button("Publier") { Task { await finish(publishing: true) } }
+                    Button("Publier") {
+                        if !account.isSignedIn { signsIn = true }
+                        // The sign-in may end after its sheet was closed.
+                        else { Task { await model.isUnchecked ? publishDraft() : finish(publishing: true) } }
+                    }
                         .buttonStyle(PrimaryButtonStyle(isWorking: model.isWorking))
                         .disabled(!model.canPublish)
                     if let error = model.error {
@@ -180,7 +203,7 @@ struct RatingForm: View {
                             .font(.subheadline)
                             .foregroundStyle(Color("Comb"))
                         if !model.isLoaded {
-                            Button("Réessayer") { Task { await model.load() } }.foregroundStyle(Color("Feet")).buttonStyle(LinkButtonStyle())
+                            Button("Réessayer") { Task { await model.load(signedIn: account.isSignedIn) } }.foregroundStyle(Color("Feet")).buttonStyle(LinkButtonStyle())
                         }
                     }
                     if model.existing != nil {
@@ -212,7 +235,18 @@ struct RatingForm: View {
                 Button("Supprimer mon avis", role: .destructive) { Task { await finish(publishing: false) } }
             }
         }
-        .task { await model.load() }
+        .task { await model.load(signedIn: account.isSignedIn) }
+        .sheet(isPresented: $signsIn, onDismiss: { Task { await publishDraft() } }) {
+            NavigationStack {
+                ScrollView { SignInView(model: account).padding(16) }
+                    .scrollDismissesKeyboard(.interactively)
+                    .background(Color("Feather"))
+                    .navigationTitle("Publier mon avis")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { signsIn = false } } }
+            }
+        }
+        .onChange(of: account.isSignedIn) { if account.isSignedIn { signsIn = false } }
         .sheet(isPresented: $measures) {
             NavigationStack {
                 CrunchView { crunch in
@@ -293,6 +327,13 @@ struct RatingForm: View {
                 .buttonStyle(LinkButtonStyle())
                 .disabled(model.isWorking || model.isPreparingPhoto)
         }
+    }
+
+    /// Once signed in, finishes the "Publier" I tapped, unless it would replace a rating I may have forgotten.
+    private func publishDraft() async {
+        guard account.isSignedIn else { return }
+        await model.load()
+        if model.isLoaded && model.existing == nil { await finish(publishing: true) }
     }
 
     private func finish(publishing: Bool) async {

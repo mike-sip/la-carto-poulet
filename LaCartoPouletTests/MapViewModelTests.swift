@@ -22,6 +22,7 @@ private final class FakeRepository: RestaurantRepository, @unchecked Sendable {
     func restaurant(id: Int) async throws -> Restaurant? { try result.get().first { $0.id == id } }
 
     func suggest(name: String, address: String, note: String?) async throws {}
+    func report(restaurantID: Int, problem: PlaceProblem) async throws {}
 }
 
 private func restaurant(_ id: Int, _ lat: Double, _ lng: Double) -> Restaurant {
@@ -151,13 +152,36 @@ struct MapViewModelTests {
         let model = MapViewModel(repository: FakeRepository(.success(restaurants)))
         _ = await model.load(lyon)
         #expect(model.shown.map(\.id) == [1, 2, 3])
-        model.filter = .fastFood
+        model.toggle(.fastFood)
         #expect(model.shown.map(\.id) == [1, 2])
-        model.filter = .open
-        #expect(model.shown.isEmpty)  // unknown hours
-        model.filter = .restaurant
+        model.toggle(.restaurant)  // replaces fast food
         #expect(model.shown.map(\.id) == [3])
-        model.filter = .topRated
+        model.toggle(.restaurant)
+        #expect(model.shown.map(\.id) == [1, 2, 3])
+        model.toggle(.topRated)
         #expect(model.shown.map(\.id) == [2])
+        model.clearFilters()
+        model.toggle(.open)
+        #expect(model.shown.isEmpty)  // unknown hours
+    }
+
+    @Test func filtersAddUp() async {
+        func place(_ id: Int, halal: Restaurant.Halal? = nil, takeaway: Bool? = nil) -> Restaurant {
+            var place = restaurant(id, 45.76, 4.84)
+            place.halal = halal
+            place.takeaway = takeaway
+            return place
+        }
+        let places = [place(1, halal: .yes), place(2, halal: .only, takeaway: true), place(3, takeaway: true),
+                      place(4, takeaway: false), place(5)]
+        let model = MapViewModel(repository: FakeRepository(.success(places)))
+        _ = await model.load(lyon)
+        model.toggle(.takeaway)
+        #expect(model.shown.map(\.id) == [2, 3])
+        model.toggle(.halal)
+        #expect(model.shown.map(\.id) == [2])
+        #expect(model.filterNames == "Halal, À emporter")
+        model.toggle(.takeaway)
+        #expect(model.shown.map(\.id) == [1, 2])
     }
 }
