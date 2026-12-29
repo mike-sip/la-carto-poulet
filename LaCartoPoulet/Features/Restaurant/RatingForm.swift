@@ -21,6 +21,8 @@ import SwiftUI
     private(set) var isLoaded = false
     /// Started signed out: my previous rating here, if any, only shows up after the sign-in.
     private(set) var isDraft = false
+    /// The draft was not compared with my previous rating yet: publishing now could try to add a second one.
+    private(set) var isUnchecked = false
     private(set) var isWorking = false
     private(set) var isPreparingPhoto = false
     private(set) var error: String?
@@ -47,6 +49,7 @@ import SwiftUI
     func load(signedIn: Bool = true) async {
         guard signedIn else {
             isDraft = true
+            isUnchecked = true
             isLoaded = true
             return
         }
@@ -58,13 +61,14 @@ import SwiftUI
                 if comment.isEmpty { comment = existing.comment ?? "" }
                 photoPath = existing.photoPath
             }
+            isUnchecked = false
             isLoaded = true
         }
     }
 
     /// True once saved; on failure the form keeps what I typed and shows the error.
     func publish() async -> Bool {
-        guard canPublish else { return false }
+        guard canPublish, !isUnchecked else { return false }
         let text = comment.trimmingCharacters(in: .whitespacesAndNewlines)
         return await run {
             var path = photoPath
@@ -188,7 +192,9 @@ struct RatingForm: View {
                         .buttonStyle(LinkButtonStyle())
                     photoSection
                     Button("Publier") {
-                        if account.isSignedIn { Task { await finish(publishing: true) } } else { signsIn = true }
+                        if !account.isSignedIn { signsIn = true }
+                        // The sign-in may end after its sheet was closed.
+                        else { Task { await model.isUnchecked ? publishDraft() : finish(publishing: true) } }
                     }
                         .buttonStyle(PrimaryButtonStyle(isWorking: model.isWorking))
                         .disabled(!model.canPublish)

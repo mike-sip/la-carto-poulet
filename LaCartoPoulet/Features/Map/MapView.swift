@@ -192,7 +192,7 @@ struct MapView: View {
             if model.isTooFar {
                 pill("Zoome pour voir les restos")
             } else if model.shown.isEmpty && !model.restaurants.isEmpty {
-                pill("Aucun resto « \(model.filterNames) » ici")
+                pill("Aucun resto connu ici pour : \(model.filterNames)")
             } else if model.isEmptyArea && !model.failed && isCocotteMuted {
                 pill("Aucun resto poulet ici. Déplace la carte !")  // otherwise Cocotte says it
             } else if model.isLoading {

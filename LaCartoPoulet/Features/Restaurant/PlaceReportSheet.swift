@@ -38,6 +38,7 @@ struct PlaceReportSheet: View {
                         Text("On vérifie, puis on corrige OpenStreetMap. La carte sera à jour d'ici un mois environ.")
                         Button("Fermer") { dismiss() }.buttonStyle(PrimaryButtonStyle())
                     } else if !account.isSignedIn {
+                        Text("Il faut un compte pour signaler une info fausse.").font(.headline)
                         SignInView(model: account)
                     } else {
                         Text("Qu'est-ce qui cloche chez \(restaurant.name) ?").font(.headline)

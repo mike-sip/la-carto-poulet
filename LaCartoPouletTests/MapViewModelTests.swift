@@ -180,7 +180,7 @@ struct MapViewModelTests {
         #expect(model.shown.map(\.id) == [2, 3])
         model.toggle(.halal)
         #expect(model.shown.map(\.id) == [2])
-        #expect(model.filterNames == "Halal + À emporter")
+        #expect(model.filterNames == "Halal, À emporter")
         model.toggle(.takeaway)
         #expect(model.shown.map(\.id) == [1, 2])
     }

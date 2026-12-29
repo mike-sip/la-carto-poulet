@@ -100,7 +100,10 @@ private let bigPicture = UIGraphicsImageRenderer(size: CGSize(width: 4000, heigh
         await model.load(signedIn: false)
         model.comment = "Les tenders"
         #expect(model.canPublish && model.isDraft)
+        #expect(await model.publish() == false)  // my previous rating is still unknown
+        #expect(repo.saved.isEmpty)
         await model.load()
+        #expect(!model.isUnchecked)
         #expect(model.existing == nil && model.comment == "Les tenders")
         #expect(await model.publish())
         #expect(repo.saved[0].id == nil && repo.saved[0].stars == 4 && repo.saved[0].comment == "Les tenders")

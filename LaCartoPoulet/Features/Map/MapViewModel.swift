@@ -36,8 +36,8 @@ final class MapViewModel {
 
     func clearFilters() { filters = [] }
 
-    /// "Ouvert + Halal", in the order of the chips.
-    var filterNames: String { Filter.allCases.filter(filters.contains).map(\.rawValue).joined(separator: " + ") }
+    /// "Ouvert, Halal", in the order of the chips.
+    var filterNames: String { Filter.allCases.filter(filters.contains).map(\.rawValue).joined(separator: ", ") }
 
     /// What the map shows: the loaded restaurants that pass every filter.
     var shown: [Restaurant] { restaurants.filter { place in filters.allSatisfy { $0.matches(place) } } }
