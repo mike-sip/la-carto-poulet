@@ -9,6 +9,8 @@ protocol RestaurantRepository: Sendable {
     func search(_ query: String) async throws -> [Restaurant]
     /// Sends a missing restaurant to the admin. Signed-in users only.
     func suggest(name: String, address: String, note: String?) async throws
+    /// Tells the admin about wrong information. Signed-in users only; reporting twice counts as done.
+    func report(restaurantID: Int, problem: PlaceProblem) async throws
 }
 
 struct SupabaseRestaurantRepository: RestaurantRepository {
@@ -37,6 +39,16 @@ struct SupabaseRestaurantRepository: RestaurantRepository {
             .insert(["user_id": AnyJSON.string(userID.uuidString), "name": .string(name), "address": .string(address),
                      "note": note.map(AnyJSON.string) ?? .null])
             .execute()
+    }
+
+    func report(restaurantID: Int, problem: PlaceProblem) async throws {
+        do {
+            let userID = try await supabase.auth.session.user.id
+            try await supabase.from("place_reports")
+                .insert(["restaurant_id": AnyJSON.integer(restaurantID), "user_id": .string(userID.uuidString),
+                         "reason": .string(problem.rawValue)])
+                .execute()
+        } catch let error as PostgrestError where error.code == "23505" {}
     }
 }
 

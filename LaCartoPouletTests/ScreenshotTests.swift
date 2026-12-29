@@ -30,6 +30,7 @@ struct ScreenshotTests {
             let repository = FakeRatingRepository()
             repository.mine = MyRating(id: 1, stars: 4, comment: "Peau croustillante, frites maison.")
             return RatingForm(restaurant: Self.place, model: RatingFormModel(restaurantID: 1, repository: repository))
+                .environment(AccountViewModel(auth: FakeAuthService()))
         }
     }
 

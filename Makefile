@@ -19,6 +19,7 @@ test-ios: generate
 
 test-py:
 	python3 scripts/import_osm.py --self-test
+	python3 scripts/build_city_pages.py --self-test
 	python3 scripts/loop/test_loop.py
 
 test-db:

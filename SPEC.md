@@ -16,6 +16,12 @@ An iOS app for chicken lovers in France, mainland and overseas: a map of chicken
 **User stories (v1.2)**
 - As a signed-in user, I tap the heart on a restaurant sheet to save it to my favorites, and tap it again to remove it. I find them in "Mes favoris" in Mon compte, and tapping one opens it on the map. My favorites are private. As a visitor, the heart opens sign-in.
 
+**User stories (v1.7)**
+- As a visitor, I combine filters on the map: open, halal, takeaway, fast food or restaurant, 4+ drumsticks.
+- As a visitor, I write my rating first and sign in only when I publish it, without losing what I typed.
+- As a signed-in user, I report wrong information about a place: closed for good, hours, address, contact, no chicken.
+- As someone searching the web, I find a page listing the chicken places of my city, with a link to the app.
+
 **Out of v1:** menus (OpenStreetMap has no menu data; see below), users suggesting missing restaurants, search, filters, favorites, Android, web, push notifications.
 
 ## Restaurant data
@@ -63,9 +69,10 @@ Expected v1 size: roughly 1,200–1,600 restaurants; the import script prints th
 ### Screens and flow
 ```
 Map (home) ──tap marker──▶ Restaurant sheet ──"Donner mon avis"──▶ Rating form
-   │                          │    └─ signed out? ─▶ Sign-in sheet ─▶ back to Rating form
+   │                          │    └─ "Publier", signed out? ─▶ Sign-in sheet ─▶ published
    │                          ├─ tap a drumstick ─▶ Rating form with that rating
-   │                          ├─ "Itinéraire" → opens Apple Maps directions
+   │                          ├─ "Une info est fausse ?" → Place report sheet (signed out? sign in first)
+                          ├─ "Itinéraire" → opens Apple Maps directions
    │                          ├─ "Partager" → picture + link (docs/resto.html → lacartopoulet://resto/<id>)
    │                          ├─ heart → add/remove favorite (signed out? ─▶ Sign-in sheet)
    │                          └─ "…" on a comment → Signaler / Bloquer
@@ -140,8 +147,8 @@ Every screen handles each state that applies; no blank screens.
 | Screen | Job / primary action | Loading | Empty | Error | Permission / auth |
 |---|---|---|---|---|---|
 | Map | find a chicken place nearby / tap a marker | old markers stay, small spinner in the "Ma position" button | "Aucun resto poulet ici. Déplace la carte !" pill | banner "Pas de connexion, réessaie" + old markers kept | location refused → Paris + "Activer la localisation" link to Settings |
-| Restaurant sheet | judge the place / "Donner mon avis" | header shows at once (data from the map); comments use `.redacted(reason: .placeholder)` rows | "Pas encore d'avis. Sois le premier !" | inline "Impossible de charger les avis" + "Réessayer" | signed out → "Donner mon avis" opens sign-in first |
-| Rating form | post a rating / "Publier" | "Publier" shows a spinner and is disabled | — (prefilled if editing) | the form stays filled, error under the button | requires sign-in |
+| Restaurant sheet | judge the place / "Donner mon avis" | header shows at once (data from the map); comments use `.redacted(reason: .placeholder)` rows | "Pas encore d'avis. Sois le premier !" | inline "Impossible de charger les avis" + "Réessayer" | signed out → the rating form opens all the same |
+| Rating form | post a rating / "Publier" | "Publier" shows a spinner and is disabled | — (prefilled if editing) | the form stays filled, error under the button | signed out → "Publier" opens sign-in, then publishes. Already rated here: nothing is sent, the form says it would replace my rating |
 | Sign-in | get signed in / "Se connecter avec Apple" or "Recevoir le code" | button spinner | — | under the field: invalid email, wrong or expired code, Apple sign-in failed, nickname taken | — |
 | Account | manage account / none | favorites: spinner while the list is empty | "Aucun utilisateur bloqué"; "Pas encore de favori. Touche le cœur d'un resto pour le retrouver ici." | inline under the action | signed out → shows only the sign-in button + OSM credit |
 
@@ -217,6 +224,7 @@ ratings     (id, restaurant_id → restaurants, user_id → auth.users, stars 1.
 profiles    (user_id → auth.users primary key, nickname unique 3..20 chars)
 reports     (rating_id, reporter_id, reason, created_at, primary key (rating_id, reporter_id))
 blocks      (blocker_id, blocked_id, primary key both)
+place_reports (restaurant_id, user_id, reason, created_at, primary key all three): write-only, like suggestions
 favorites   (user_id → profiles, restaurant_id → restaurants, created_at, primary key both)
 my_favorites (view: my saved restaurants with lat/lng, for Mon compte)
 restaurant_stats (view: restaurant_id, avg_stars, rating_count)
@@ -289,6 +297,8 @@ All criteria are met, and the app is approved by Apple on the App Store.
 - Cocotte's games (2026-12-25): conclave, egg and chicks, world tour, weekly challenge, year picture, Cocotte at the table, widget and App Shortcut (migrations 0020 and 0021). One chick per place, or staying at one table would fill the collection. The widget reads the 30 places last loaded on the map from the app group `group.fr.lacartopoulet.app`; it downloads nothing. The page `docs/conclave.html` must be online before the app that links to it.
 
 - Beyond the map (2026-12-27): la basse-cour and its activities, the window sticker (migrations 0022 and 0023). No scheduled job for the cup: the first visit of a month draws the cities and winners are counted from the votes. The pages `docs/bande.html` and `docs/coupe.html` must be online before the app that links to them.
+
+- v1.7 (2026-12-29): filters add up (all must match; fast food and restaurant exclude each other), with halal and takeaway sent by `restaurants_in_bbox` (migration 0024). Unknown halal or takeaway doesn't match, like unknown hours. Wrong information goes to `place_reports` (migration 0025), a reason from a fixed list and no free text; OSM stays the only source, so the admin fixes it there. City pages (`docs/poulet/`, 5 places or more) are static files written by `scripts/build_city_pages.py` after each import: search engines read them without JavaScript and nothing runs on a server. Migrations 0024 and 0025 must be applied before the app that uses them.
 
 ## Open Questions
 

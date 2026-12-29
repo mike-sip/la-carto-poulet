@@ -80,6 +80,12 @@ SUPABASE_URL=https://tnkkgcyeokiuxjtrnyfr.supabase.co SUPABASE_SERVICE_KEY=... p
 - Le script met la base à jour, puis affiche le nombre de restos par règle et 20 exemples tirés au hasard. Le total doit rester proche de celui du mois précédent (environ 1 700).
 - **Un resto supprimé d'OpenStreetMap disparaît de l'app, et ses avis avec lui.** Cette suppression a déjà eu lieu quand les nombres s'affichent. Une chute brutale signale un problème côté OSM : écris-moi avant de relancer le script.
 
+Ensuite, régénère les pages web par ville (`docs/poulet/`, `docs/sitemap.xml`). Aucune clé n'est nécessaire. Elles sont en ligne une fois fusionnées dans `main` :
+
+```sh
+python3 scripts/build_city_pages.py
+```
+
 ## Tests
 
 ```sh

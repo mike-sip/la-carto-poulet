@@ -7,16 +7,18 @@ final class MapViewModel {
     static let maxLatitudeSpan = 1.0
 
     private(set) var restaurants: [Restaurant] = []
-    var filter = Filter.all
+    /// All of them must match; none selected shows everything.
+    private(set) var filters: Set<Filter> = []
 
     enum Filter: String, CaseIterable, Identifiable {
-        case all = "Tous", open = "Ouvert", fastFood = "Fast food", restaurant = "Restaurant", topRated = "4+ pilons"
+        case open = "Ouvert", halal = "Halal", takeaway = "À emporter", fastFood = "Fast food", restaurant = "Restaurant", topRated = "4+ pilons"
         var id: Self { self }
 
         func matches(_ restaurant: Restaurant) -> Bool {
             switch self {
-            case .all: true
             case .open: restaurant.hours?.isOpen(at: .now) ?? false  // unknown hours don't count as open
+            case .halal: restaurant.halal != nil  // nor does unknown halal or takeaway
+            case .takeaway: restaurant.takeaway == true
             case .fastFood: restaurant.kind == "fast_food"
             case .restaurant: restaurant.kind == "restaurant"
             case .topRated: (restaurant.avgStars ?? 0) >= 4
@@ -24,8 +26,21 @@ final class MapViewModel {
         }
     }
 
-    /// What the map shows: the loaded restaurants that pass the filter.
-    var shown: [Restaurant] { restaurants.filter(filter.matches) }
+    /// A place is a fast food or a restaurant: turning one on turns the other off.
+    func toggle(_ filter: Filter) {
+        guard filters.remove(filter) == nil else { return }
+        if filter == .fastFood { filters.remove(.restaurant) }
+        if filter == .restaurant { filters.remove(.fastFood) }
+        filters.insert(filter)
+    }
+
+    func clearFilters() { filters = [] }
+
+    /// "Ouvert + Halal", in the order of the chips.
+    var filterNames: String { Filter.allCases.filter(filters.contains).map(\.rawValue).joined(separator: " + ") }
+
+    /// What the map shows: the loaded restaurants that pass every filter.
+    var shown: [Restaurant] { restaurants.filter { place in filters.allSatisfy { $0.matches(place) } } }
     /// The shown ones inside the current area: until a new area has loaded, the others belong to the previous one.
     var shownHere: [Restaurant] {
         guard let region else { return [] }

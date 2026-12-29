@@ -15,9 +15,10 @@ struct Restaurant: Decodable, Identifiable, Equatable {
     /// Weekly [start, end] minutes, see `OpeningHours`. The map and the sheet's own query send them.
     var openHours: [[Int]]?
     var timezone: String?
-    // Only the sheet's own query sends these; nil when OpenStreetMap doesn't know.
+    // Only the sheet's own query sends these two; nil when OpenStreetMap doesn't know.
     var phone: String?
     var website: String?
+    // The map and the sheet's own query send them; nil when OpenStreetMap doesn't know.
     var takeaway: Bool?
     var halal: Halal?
 
