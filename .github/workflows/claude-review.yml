@@ -27,7 +27,7 @@ jobs:
       - if: env.HAS_KEY == 'true'
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0  # the review compares with main: one commit alone has no merge base
       - if: env.HAS_KEY == 'true'
         uses: anthropics/claude-code-action@v1
         with:
